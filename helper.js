@@ -80,10 +80,14 @@ function handleImageError(img) {
 /**
  * Maps a backend Showdown tag to its clean front-facing league display name.
  */
-function getDisplayName(name) {
-    if (!name) return '';
-    const clean = name.trim().toLowerCase();
-    return window.playerAliasesMap && window.playerAliasesMap[clean] ? window.playerAliasesMap[clean] : name;
+function getDisplayName(rawName) {
+    if (!rawName) return '';
+    const trimmed = String(rawName).trim();
+    const norm = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (window.playerAliasesMap && window.playerAliasesMap[norm]) {
+        return window.playerAliasesMap[norm];
+    }
+    return trimmed;
 }
 
 /**
