@@ -675,25 +675,27 @@
         }
 
         async function initApp() {
-            try {
-            const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
-            if (aliasResult && aliasResult[0]) {
-                aliasResult[0].forEach(row => {
-                    const disp = (row.display_name || '').trim();
-                    const rawTags = (row.showdown_tag || '').split(',');
-                    rawTags.forEach((rawTag, idx) => {
-                        const cleanTag = rawTag.trim();
-                        const normTag = normalizeTag(cleanTag);
-                        if (disp && normTag) {
-                            window.playerAliasesMap[normTag] = disp;
-                            // Keep the first listed tag as the primary tag for reverse lookups
-                            if (idx === 0) {
-                                window.displayToTagMap[disp.toLowerCase()] = cleanTag;
-                            }
+        try {
+        const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        
+                        const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
+                        if (aliasResult && aliasResult[0]) {
+                            aliasResult[0].forEach(row => {
+                                const disp = (row.display_name || '').trim();
+                                const rawTags = String(row.showdown_tag || '').split(',');
+                                rawTags.forEach((rawTag, idx) => {
+                                    const cleanTag = rawTag.trim();
+                                    const normTag = normalizeAliasTag(cleanTag);
+                                    if (disp && normTag) {
+                                        window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
+                                        window.playerAliasesMap[normTag] = disp;
+                                        if (idx === 0) {
+                                            window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                                        }
+                                    }
+                                });
+                            });
                         }
-                    });
-                });
-            }
 
                 const results = await tursoQuery([{ sql: "SELECT season FROM seasons ORDER BY season DESC" }]);
                 if (!results) return;
