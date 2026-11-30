@@ -598,7 +598,9 @@
         window.displayToTagMap = {};   
 
         window.addEventListener('DOMContentLoaded', () => { initApp(); });
-
+        function normalizeTag(tag) {
+            return String(tag || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
         // Helper function to resolve draft cost for alternate forms & regional variants
         function getDraftCost(species, draftCosts) {
             if (draftCosts[species] !== undefined) {
@@ -674,17 +676,24 @@
 
         async function initApp() {
             try {
-                const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
-                if (aliasResult && aliasResult[0]) {
-                    aliasResult[0].forEach(row => {
-                        const disp = (row.display_name || '').trim();
-                        const tag = (row.showdown_tag || '').trim();
-                        if (disp && tag) {
-                            window.playerAliasesMap[tag.toLowerCase()] = disp;
-                            window.displayToTagMap[disp.toLowerCase()] = tag;
+            const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
+            if (aliasResult && aliasResult[0]) {
+                aliasResult[0].forEach(row => {
+                    const disp = (row.display_name || '').trim();
+                    const rawTags = (row.showdown_tag || '').split(',');
+                    rawTags.forEach((rawTag, idx) => {
+                        const cleanTag = rawTag.trim();
+                        const normTag = normalizeTag(cleanTag);
+                        if (disp && normTag) {
+                            window.playerAliasesMap[normTag] = disp;
+                            // Keep the first listed tag as the primary tag for reverse lookups
+                            if (idx === 0) {
+                                window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                            }
                         }
                     });
-                }
+                });
+            }
 
                 const results = await tursoQuery([{ sql: "SELECT season FROM seasons ORDER BY season DESC" }]);
                 if (!results) return;
