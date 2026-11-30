@@ -83,9 +83,11 @@ function handleImageError(img) {
 function getDisplayName(rawName) {
     if (!rawName) return '';
     const trimmed = String(rawName).trim();
-    const norm = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (window.playerAliasesMap && window.playerAliasesMap[norm]) {
-        return window.playerAliasesMap[norm];
+    const lower = trimmed.toLowerCase();
+    const norm = lower.replace(/[^a-z0-9]/g, '');
+    if (window.playerAliasesMap) {
+        if (window.playerAliasesMap[lower]) return window.playerAliasesMap[lower];
+        if (window.playerAliasesMap[norm]) return window.playerAliasesMap[norm];
     }
     return trimmed;
 }
