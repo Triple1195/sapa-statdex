@@ -629,8 +629,8 @@
             if (brought <= 0) return 1.0;
             const wins = Number(m.battlesWon || 0);
             const winRate = Math.max(0, Math.min(1, wins / brought));
-            // 0% -> 0.80x, 50% -> 1.00x, 100% -> 1.20x
-            return 0.80 + (0.40 * winRate);
+            // Gentle curve around 50%: 0% -> 0.90x, 50% -> 1.00x, 100% -> 1.10x
+            return 0.90 + (0.20 * winRate);
         }
 
         /* =========================================================
@@ -752,11 +752,11 @@
                 // 55% Offensive / 45% Defensive & Support blend
                 const twoWayRating = (offIndex * 0.55) + (defIndex * 0.45);
 
-                // Winning impact factor: rewards both total Battles Won and Win Rate
+                // Winning impact factor: rewards total Battles Won with a softer Win Rate influence
                 const brought = Math.max(1, Number(m.timesBrought || 0));
                 const wins = Number(m.battlesWon || 0);
                 const winRate = wins / brought;
-                const winMultiplier = (0.65 + (0.35 * winRate)) * (1 + Math.log1p(wins) * 0.35);
+                const winMultiplier = (0.80 + (0.20 * winRate)) * (1 + Math.log1p(wins) * 0.35);
 
                 const mvpScore = wins > 0 ? twoWayRating * winMultiplier : 0;
 
@@ -887,29 +887,29 @@
                             <tr>
                                 <th>Offensive POY</th>
                                 <td>
-                                    <div class="formula-expr">[Base Impact + Per-Battle Efficiency Bonus] * Win % Factor (0.80x–1.20x)</div>
-                                    <div class="formula-sub">{[Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)] + [((Direct KOs + (Direct Damage / 100)) / Times Brought) * 2.0]} * (0.80 + 0.40 * Win%)</div>
+                                    <div class="formula-expr">[Base Impact + Per-Battle Efficiency Bonus] * Win % Factor (0.90x–1.10x)</div>
+                                    <div class="formula-sub">{[Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)] + [((Direct KOs + (Direct Damage / 100)) / Times Brought) * 2.0]} * (0.90 + 0.20 * Win%)</div>
                                 </td>
                             </tr>
                             <tr>
                                 <th>Defensive &amp; Support POY</th>
                                 <td>
-                                    <div class="formula-expr">[Durability &amp; Recovery + Support &amp; Disruption + Survival Rate Bonus] * Win % Factor (0.80x–1.20x)</div>
-                                    <div class="formula-sub">{[Battles Survived + (Hits Taken * 0.5) + ((Damage Taken + Damage Healed) / 100)] + [(Hazard Damage / 100) + (Indirect KOs * 1.5) + (Other Indirect Damage / 150)] + [(Battles Survived / Times Brought) * 4.0]} * (0.80 + 0.40 * Win%)</div>
+                                    <div class="formula-expr">[Durability &amp; Recovery + Support &amp; Disruption + Survival Rate Bonus] * Win % Factor (0.90x–1.10x)</div>
+                                    <div class="formula-sub">{[Battles Survived + (Hits Taken * 0.5) + ((Damage Taken + Damage Healed) / 100)] + [(Hazard Damage / 100) + (Indirect KOs * 1.5) + (Other Indirect Damage / 150)] + [(Battles Survived / Times Brought) * 4.0]} * (0.90 + 0.20 * Win%)</div>
                                 </td>
                             </tr>
                             <tr>
                                 <th>Combined Cross-Conf MVP</th>
                                 <td>
                                     <div class="formula-expr">Conference-Normalized Two-Way Rating (55% Off / 45% Def+Support) * Winning Impact Multiplier</div>
-                                    <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.65 + 0.35 * Win%) * (1 + ln(1 + Battles Won) * 0.35)</div>
+                                    <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.80 + 0.20 * Win%) * (1 + ln(1 + Battles Won) * 0.35)</div>
                                 </td>
                             </tr>
                             <tr>
                                 <th>All-Role Contribution</th>
                                 <td>
-                                    <div class="formula-expr">[[(Off + Def + 1.6*Sup) * Off/Def Closeness (0.90x–1.04x) + Win Bonus] * Zero-Sup Penalty (0.65x)] * Win % Factor (0.80x–1.20x)</div>
-                                    <div class="formula-sub">Boosts Support weight (1.6x), uses a gentler Off/Def closeness range, applies the 0.65x zero-support penalty, and scales by (0.80 + 0.40 * Win%)</div>
+                                    <div class="formula-expr">[[(Off + Def + 1.6*Sup) * Off/Def Closeness (0.90x–1.04x) + Win Bonus] * Zero-Sup Penalty (0.65x)] * Win % Factor (0.90x–1.10x)</div>
+                                    <div class="formula-sub">Boosts Support weight (1.6x), uses a gentler Off/Def closeness range, applies the 0.65x zero-support penalty, and scales by (0.90 + 0.20 * Win%)</div>
                                 </td>
                             </tr>
                         </tbody>
