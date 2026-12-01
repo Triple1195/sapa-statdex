@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seasonal Awards & MVP Contenders - Pokémon Draft League</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --accent-blue: #1a73e8;
+            --text-main: #202124;
+            --text-muted: #5f6368;
+            --border-color: #dadce0;
+            --grid-line: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 100px 24px;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.65rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(60, 64, 67, 0.15);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: #188038;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .filter-group label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        select, input {
+            background-color: #fff;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.35rem 0.65rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-toggle {
+            background-color: #f1f3f4;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-toggle.active {
+            background-color: #e6f4ea;
+            color: #137333;
+            border-color: #188038;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.25rem;
+        }
+
+        /* Formulas Reference Panel */
+        .formulas-card {
+            background: var(--card-bg);
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            margin-bottom: 1.75rem;
+            overflow: hidden;
+        }
+
+        .formulas-header {
+            background: #202124;
+            color: #ffffff;
+            padding: 0.55rem 1rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .formulas-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .formulas-table th,
+        .formulas-table td {
+            border: 1px solid #d1d5db;
+            padding: 6px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .formulas-table th {
+            background: #f1f3f4;
+            font-weight: 700;
+            width: 210px;
+        }
+
+        .formula-expr {
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 11.5px;
+            color: #111827;
+        }
+
+        .formula-sub {
+            margin-top: 3px;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 11px;
+            color: #4b5563;
+        }
+
+        /* Combined Cross-Conference MVP Card */
+        .combined-mvp-wrapper {
+            margin-bottom: 1.75rem;
+        }
+
+        .combined-mvp-card {
+            background: var(--card-bg);
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow: hidden;
+        }
+
+        .combined-mvp-banner {
+            background: linear-gradient(90deg, #1f2937 0%, #374151 100%);
+            color: #ffffff;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #9ca3af;
+        }
+
+        /* Conferences Side-by-Side Layout */
+        .conferences-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1100px) {
+            .conferences-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .conf-column {
+            background: var(--card-bg);
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow: hidden;
+        }
+
+        .conf-title-banner {
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 800;
+            border-bottom: 1px solid #9ca3af;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .conf-banner-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .conf-banner-volt {
+            background-color: #00ffff;
+            color: #000000;
+        }
+
+        .conf-banner-neutral {
+            background-color: #d1d5db;
+            color: #111827;
+        }
+
+        .conf-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .conf-pill-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .conf-pill-volt {
+            background-color: #00ffff;
+            color: #000000;
+            border: 1px solid #00b8b8;
+        }
+
+        .conf-pill-neutral {
+            background-color: #e5e7eb;
+            color: #111827;
+        }
+
+        .award-section-header {
+            background-color: #b7b7b7;
+            color: #000000;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-top: 1px solid #9ca3af;
+            border-bottom: 1px solid #9ca3af;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .contenders-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .contenders-table th,
+        .contenders-table td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 5px 10px;
+            text-align: left;
+        }
+
+        .contenders-table th {
+            background-color: #f3f4f6;
+            color: #374151;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .contenders-table tr:nth-child(even) td {
+            background-color: #fafafa;
+        }
+
+        .contenders-table tr:hover td {
+            background-color: #f1f3f4;
+        }
+
+        .col-rank {
+            width: 34px;
+            color: #5f6368;
+            font-weight: 600;
+            text-align: center !important;
+        }
+
+        .col-conf {
+            width: 90px;
+        }
+
+        .col-player {
+            width: 145px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .col-mon {
+            font-weight: 500;
+            color: #1f2937;
+        }
+
+        .col-metric {
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            color: #4b5563;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .col-score {
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: #188038;
+            white-space: nowrap;
+        }
+
+        .top-contender-row td.col-rank {
+            background-color: #fce8b2;
+            color: #202124;
+        }
+
+        .mon-cell-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mini-sprite {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            vertical-align: middle;
+        }
+
+        .status-msg {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2rem;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Seasonal Awards &amp; MVP Contenders</h1>
+
+        <div class="header-controls">
+            <div class="filter-group">
+                <label for="seasonSelect">Season:</label>
+                <select id="seasonSelect" onchange="loadAwardsData()">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="formulaModeSelect">Formula Mode:</label>
+                <select id="formulaModeSelect" onchange="renderAwardsBoard()">
+                    <option value="balanced" selected>Balanced + Support &amp; Cross-Conf</option>
+                    <option value="sheet">Original Sheet Formulas</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="topCountSelect">Show Top:</label>
+                <select id="topCountSelect" onchange="renderAwardsBoard()">
+                    <option value="8" selected>8 Contenders</option>
+                    <option value="5">5 Contenders</option>
+                    <option value="10">10 Contenders</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="playerSearch">Filter:</label>
+                <input type="text" id="playerSearch" placeholder="Player or Pokémon..." onkeyup="renderAwardsBoard()">
+            </div>
+
+            <button id="toggleScoresBtn" class="btn-toggle active" onclick="toggleScores()">Scores: Shown</button>
+            <button id="toggleFormulasBtn" class="btn-toggle active" onclick="toggleFormulas()">Formulas: Shown</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="formulasCard" class="formulas-card"></div>
+
+        <div id="combinedMvpContainer" class="combined-mvp-wrapper"></div>
+
+        <div id="allRoleContainer" class="combined-mvp-wrapper"></div>
+
+        <div id="awardsGrid" class="conferences-grid">
+            <div class="status-msg">Loading award standings...</div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="helper.js"></script>
+
+    <script>
+        let rawMatches = [];
+        let rawStats = [];
+        let showScores = true;
+
+        window.playerAliasesMap = {};
+        window.displayToTagMap = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initAwardsApp();
+        });
+
+        function toggleScores() {
+            showScores = !showScores;
+            const btn = document.getElementById('toggleScoresBtn');
+            btn.classList.toggle('active', showScores);
+            btn.textContent = showScores ? 'Scores: Shown' : 'Scores: Hidden';
+            renderAwardsBoard();
+        }
+
+        function toggleFormulas() {
+            const card = document.getElementById('formulasCard');
+            const btn = document.getElementById('toggleFormulasBtn');
+            const isHidden = card.style.display === 'none';
+            card.style.display = isHidden ? '' : 'none';
+            btn.classList.toggle('active', isHidden);
+            btn.textContent = isHidden ? 'Formulas: Shown' : 'Formulas: Hidden';
+        }
+
+        function mergeBaseIntoMegaForPlayer(monDict) {
+            const allSpecies = Object.keys(monDict);
+            const megaSpeciesList = allSpecies.filter(sp => sp.includes('-Mega'));
+
+            const baseToMegas = {};
+            megaSpeciesList.forEach(megaSp => {
+                const baseSp = megaSp.split('-Mega')[0];
+                if (!baseToMegas[baseSp]) baseToMegas[baseSp] = [];
+                baseToMegas[baseSp].push(megaSp);
+            });
+
+            Object.entries(baseToMegas).forEach(([baseSp, megas]) => {
+                if (!monDict[baseSp]) return;
+
+                megas.sort();
+                const targetMega = megas[0];
+                const baseObj = monDict[baseSp];
+                const megaObj = monDict[targetMega];
+
+                megaObj.directKos = (megaObj.directKos || 0) + (baseObj.directKos || 0);
+                megaObj.indirectKos = (megaObj.indirectKos || 0) + (baseObj.indirectKos || 0);
+                megaObj.directDamage = (megaObj.directDamage || 0) + (baseObj.directDamage || 0);
+                megaObj.indirectDamage = (megaObj.indirectDamage || 0) + (baseObj.indirectDamage || 0);
+                megaObj.hazardDamage = (megaObj.hazardDamage || 0) + (baseObj.hazardDamage || 0);
+                megaObj.totalDamage = (megaObj.totalDamage || 0) + (baseObj.totalDamage || 0);
+                megaObj.activeTurns = (megaObj.activeTurns || 0) + (baseObj.activeTurns || 0);
+                megaObj.survived = (megaObj.survived || 0) + (baseObj.survived || 0);
+                megaObj.hitsTaken = (megaObj.hitsTaken || 0) + (baseObj.hitsTaken || 0);
+                megaObj.damageTaken = (megaObj.damageTaken || 0) + (baseObj.damageTaken || 0);
+                megaObj.damageHealed = (megaObj.damageHealed || 0) + (baseObj.damageHealed || 0);
+                megaObj.battlesWon = (megaObj.battlesWon || 0) + (baseObj.battlesWon || 0);
+                megaObj.timesBrought = (megaObj.timesBrought || 0) + (baseObj.timesBrought || 0);
+
+                delete monDict[baseSp];
+            });
+        }
+
+        async function tursoQuery(statements) {
+            if (
+                typeof TURSO_DB_URL === 'undefined' ||
+                typeof TURSO_READONLY_TOKEN === 'undefined' ||
+                TURSO_READONLY_TOKEN.includes("YOUR_READ_ONLY_TOKEN")
+            ) {
+                document.getElementById('awardsGrid').innerHTML =
+                    '<div class="status-msg" style="color:#d93025;">Please configure your Turso read-only credentials in config.js.</div>';
+                return null;
+            }
+
+            const httpUrl = TURSO_DB_URL.replace('libsql://', 'https://');
+            const response = await fetch(`${httpUrl}/v2/pipeline`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${TURSO_READONLY_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    requests: statements.map(s => ({
+                        type: 'execute',
+                        stmt: {
+                            sql: s.sql,
+                            args: s.args
+                                ? s.args.map(arg => ({
+                                      type: typeof arg === 'number' ? 'integer' : 'text',
+                                      value: String(arg)
+                                  }))
+                                : []
+                        }
+                    }))
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Database query failed');
+
+            return data.results.map(res => {
+                if (res.type === 'error') throw new Error(res.error.message);
+                const cols = res.response.result.cols.map(c => c.name);
+                return res.response.result.rows.map(row => {
+                    const obj = {};
+                    cols.forEach((col, idx) => {
+                        obj[col] = row[idx].value;
+                    });
+                    return obj;
+                });
+            });
+        }
+
+        async function initAwardsApp() {
+            try {
+                const normalizeAliasTag = (val) =>
+                    String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+                const aliasResult = await tursoQuery([
+                    { sql: "SELECT display_name, showdown_tag FROM player_aliases" }
+                ]);
+                if (aliasResult && aliasResult[0]) {
+                    aliasResult[0].forEach(row => {
+                        const disp = (row.display_name || '').trim();
+                        const rawTags = String(row.showdown_tag || '').split(',');
+                        rawTags.forEach((rawTag, idx) => {
+                            const cleanTag = rawTag.trim();
+                            const normTag = normalizeAliasTag(cleanTag);
+                            if (disp && normTag) {
+                                window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
+                                window.playerAliasesMap[normTag] = disp;
+                                if (idx === 0) {
+                                    window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                                }
+                            }
+                        });
+                    });
+                }
+
+                const seasonResult = await tursoQuery([
+                    { sql: "SELECT season FROM seasons ORDER BY season DESC" }
+                ]);
+                if (!seasonResult) return;
+
+                const seasons = seasonResult[0] || [];
+                const seasonSelect = document.getElementById('seasonSelect');
+                seasonSelect.innerHTML = '';
+
+                if (seasons.length === 0) {
+                    seasonSelect.innerHTML = '<option value="">No seasons found</option>';
+                    document.getElementById('awardsGrid').innerHTML =
+                        '<div class="status-msg">No seasons found in database.</div>';
+                    return;
+                }
+
+                seasons.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.season;
+                    opt.textContent = `Season ${s.season}`;
+                    seasonSelect.appendChild(opt);
+                });
+
+                await loadAwardsData();
+            } catch (err) {
+                console.error("Failed to initialize awards page:", err);
+                document.getElementById('awardsGrid').innerHTML =
+                    `<div class="status-msg" style="color:#d93025;">Error loading data: ${err.message}</div>`;
+            }
+        }
+
+        async function loadAwardsData() {
+            const season = document.getElementById('seasonSelect').value;
+            if (!season) return;
+
+            try {
+                const results = await tursoQuery([
+                    {
+                        sql: `SELECT m.match_id, m.conference, m.week, m.player_1, m.player_2,
+                                     g.game_number, g.game_id, g.winner, g.turns
+                              FROM matches m
+                              LEFT JOIN match_games g ON m.match_id = g.match_id
+                              WHERE m.season = ?`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon,
+                                     s.direct_kos, s.indirect_kos, s.total_damage, s.direct_damage,
+                                     s.indirect_damage, s.hazard_damage,
+                                     s.hits_taken, s.damage_taken, s.damage_healed,
+                                     s.active_turns, s.survived, s.battle_won
+                              FROM match_pokemon_stats s
+                              JOIN match_games g ON s.game_id = g.game_id
+                              JOIN matches m ON g.match_id = m.match_id
+                              WHERE m.season = ?`,
+                        args: [season]
+                    }
+                ]);
+
+                if (!results) return;
+                rawMatches = results[0] || [];
+                rawStats = results[1] || [];
+
+                renderAwardsBoard();
+            } catch (err) {
+                console.error("Failed to load awards season data:", err);
+                document.getElementById('awardsGrid').innerHTML =
+                    `<div class="status-msg" style="color:#d93025;">Error loading season data: ${err.message}</div>`;
+            }
+        }
+
+        function getWinPctMultiplier(m) {
+            const brought = Number(m.timesBrought || 0);
+            if (brought <= 0) return 1.0;
+            const wins = Number(m.battlesWon || 0);
+            const winRate = Math.max(0, Math.min(1, wins / brought));
+            // Gentle curve around 50%: 0% -> 0.90x, 50% -> 1.00x, 100% -> 1.10x
+            return 0.90 + (0.20 * winRate);
+        }
+
+        /* =========================================================
+           1. ORIGINAL SHEET FORMULAS
+           ========================================================= */
+        function computeSheetOffensive(m) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const directKos = Number(m.directKos || 0);
+            const directDmg = Number(m.directDamage || 0);
+            return directKos + (directDmg / 100) + ((directDmg / turns) * 0.3);
+        }
+
+        function computeSheetDefensive(m) {
+            const survived = Number(m.survived || 0);
+            const hitsTaken = Number(m.hitsTaken || 0);
+            const dmgTaken = Number(m.damageTaken || 0);
+            const dmgHealed = Number(m.damageHealed || 0);
+            return survived + hitsTaken + ((dmgTaken + dmgHealed) / 100);
+        }
+
+        function computeSheetOverallMvp(m) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const directKos = Number(m.directKos || 0);
+            const totalDmg = Number(m.totalDamage || 0);
+            const battlesWon = Number(m.battlesWon || 0);
+
+            const offensiveComponent = directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
+            const defensiveComponent = computeSheetDefensive(m);
+
+            return ((offensiveComponent * 0.6) + (defensiveComponent * 0.4)) * battlesWon;
+        }
+
+        /* =========================================================
+           2. BALANCED + SUPPORT & CROSS-CONFERENCE FORMULAS
+           ========================================================= */
+        function computeBalancedOffensive(m) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const brought = Math.max(1, Number(m.timesBrought || 0));
+            const directKos = Number(m.directKos || 0);
+            const directDmg = Number(m.directDamage || 0);
+
+            const baseImpact = directKos + (directDmg / 100) + ((directDmg / turns) * 0.3);
+            const perBattleEfficiency = ((directKos + (directDmg / 100)) / brought) * 2.0;
+            return (baseImpact + perBattleEfficiency) * getWinPctMultiplier(m);
+        }
+
+        function computeBalancedDefensiveSupport(m) {
+            const brought = Math.max(1, Number(m.timesBrought || 0));
+            const survived = Number(m.survived || 0);
+            const hitsTaken = Number(m.hitsTaken || 0);
+            const dmgTaken = Number(m.damageTaken || 0);
+            const dmgHealed = Number(m.damageHealed || 0);
+            const hazardDmg = Number(m.hazardDamage || 0);
+            const indirectKos = Number(m.indirectKos || 0);
+            const indirectDmg = Number(m.indirectDamage || 0);
+
+            // Avoid double-counting hazard damage if indirect_damage already includes it
+            const nonHazardIndirectDmg = Math.max(0, indirectDmg - hazardDmg);
+
+            const durability = survived + (hitsTaken * 0.5) + ((dmgTaken + dmgHealed) / 100);
+            const supportDisruption = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
+            const survivalRateBonus = (survived / brought) * 4.0;
+
+            return (durability + supportDisruption + survivalRateBonus) * getWinPctMultiplier(m);
+        }
+
+        function computeConferenceNormalizedMvp(candidates, mode) {
+            if (candidates.length === 0) return [];
+
+            // Compute raw offensive & defensive scores per candidate
+            const enriched = candidates.map(m => {
+                const rawOff = mode === 'sheet'
+                    ? (() => {
+                          const turns = Math.max(1, Number(m.activeTurns || 0));
+                          const directKos = Number(m.directKos || 0);
+                          const totalDmg = Number(m.totalDamage || 0);
+                          return directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
+                      })()
+                    : computeBalancedOffensive(m);
+
+                const rawDef = mode === 'sheet'
+                    ? computeSheetDefensive(m)
+                    : computeBalancedDefensiveSupport(m);
+
+                return { ...m, rawOff, rawDef };
+            });
+
+            if (mode === 'sheet') {
+                return enriched.map(m => ({
+                    ...m,
+                    mvpScore: computeSheetOverallMvp(m)
+                }));
+            }
+
+            // Z-score normalize Offense and Defense/Support within the conference
+            // so conferences with slightly different game counts or pacing sit on the exact same scale
+            const mean = (arr) => arr.reduce((s, v) => s + v, 0) / (arr.length || 1);
+            const stdDev = (arr, avg) => {
+                if (arr.length <= 1) return 1;
+                const variance = arr.reduce((s, v) => s + Math.pow(v - avg, 2), 0) / arr.length;
+                return Math.sqrt(variance) || 1;
+            };
+
+            const offVals = enriched.map(x => x.rawOff);
+            const defVals = enriched.map(x => x.rawDef);
+            const offMean = mean(offVals);
+            const defMean = mean(defVals);
+            const offSd = stdDev(offVals, offMean);
+            const defSd = stdDev(defVals, defMean);
+
+            return enriched.map(m => {
+                const zOff = (m.rawOff - offMean) / offSd;
+                const zDef = (m.rawDef - defMean) / defSd;
+
+                // Shift Z-scores to a positive 50-centered index (10 pts = 1 SD)
+                const offIndex = Math.max(0, 50 + (zOff * 10));
+                const defIndex = Math.max(0, 50 + (zDef * 10));
+
+                // Even 50% Offensive / 50% Defensive & Support split
+                const twoWayRating = (offIndex * 0.50) + (defIndex * 0.50);
+
+                // Winning impact factor: rewards total Battles Won with a softer Win Rate influence
+                const brought = Math.max(1, Number(m.timesBrought || 0));
+                const wins = Number(m.battlesWon || 0);
+                const winRate = wins / brought;
+                const winMultiplier = (0.80 + (0.20 * winRate)) * (1 + Math.log1p(wins) * 0.35);
+
+                const mvpScore = wins > 0 ? twoWayRating * winMultiplier : 0;
+
+                return {
+                    ...m,
+                    offIndex,
+                    defIndex,
+                    mvpScore
+                };
+            });
+        }
+
+        /* =========================================================
+           3. ALL-ROLE CONTRIBUTION (OFFENSE + DEFENSE + SUPPORT)
+           ========================================================= */
+        function computeRoleBreakdown(m, mode) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const brought = Math.max(1, Number(m.timesBrought || 0));
+            const directKos = Number(m.directKos || 0);
+            const indirectKos = Number(m.indirectKos || 0);
+            const directDmg = Number(m.directDamage || 0);
+            const indirectDmg = Number(m.indirectDamage || 0);
+            const hazardDmg = Number(m.hazardDamage || 0);
+            const totalDmg = Number(m.totalDamage || 0);
+            const survived = Number(m.survived || 0);
+            const hitsTaken = Number(m.hitsTaken || 0);
+            const dmgTaken = Number(m.damageTaken || 0);
+            const dmgHealed = Number(m.damageHealed || 0);
+            const wins = Number(m.battlesWon || 0);
+
+            const nonHazardIndirectDmg = Math.max(0, indirectDmg - hazardDmg);
+
+            if (mode === 'sheet') {
+                const offRole = directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
+                const defRole = survived + hitsTaken + ((dmgTaken + dmgHealed) / 100);
+                const supRole = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
+                const zeroSupPenalty = supRole <= 0 ? 0.65 : 1.0;
+                const rawSum = offRole + defRole + (supRole * 1.4) + (wins * 1.5);
+                const allRoleScore = Math.max(0, rawSum * zeroSupPenalty * getWinPctMultiplier(m));
+                return { offRole, defRole, supRole, allRoleScore };
+            }
+
+            // Balanced mode: Offense, Defense, and Support roles
+            const offRole =
+                directKos +
+                (directDmg / 100) +
+                ((directDmg / turns) * 0.3) +
+                (((directKos + (directDmg / 100)) / brought) * 1.5);
+
+            const defRole =
+                survived +
+                (hitsTaken * 0.6) +
+                ((dmgTaken + dmgHealed) / 100) +
+                ((survived / brought) * 3.0);
+
+            const supRole =
+                (hazardDmg / 90) +
+                (indirectKos * 1.75) +
+                (nonHazardIndirectDmg / 140);
+
+            // Because raw support numbers are generally smaller than Offense/Defense,
+            // boosting Support weight (1.6x) puts its contribution on a fairer scale
+            const weightedRoleSum = offRole + defRole + (supRole * 1.6);
+
+            // Closeness / balance focuses primarily on Offense vs. Defense being close together,
+            // with a gentler range so huge raw stat leads (like Necrozma's 78.5 Def + 16.2 Sup) aren't overtaken by a tiny gap
+            const maxOffDef = Math.max(offRole, defRole, 0.001);
+            const minOffDef = Math.min(offRole, defRole);
+            const offDefSpread = Math.max(0, Math.min(1, (maxOffDef - minOffDef) / maxOffDef));
+            const closenessMultiplier = 0.90 + (0.14 * (1 - offDefSpread)); // 0.90 (gap) to 1.04 (close Off & Def)
+
+            // Higher penalty for zero (or near-zero) support contribution
+            let zeroSupportMultiplier = 1.0;
+            if (supRole <= 0.001) {
+                zeroSupportMultiplier = 0.65;
+            } else if (supRole < 1.0) {
+                zeroSupportMultiplier = 0.78 + (0.22 * supRole);
+            }
+
+            const winPctMult = getWinPctMultiplier(m);
+            const winBonus = wins * 1.0;
+            const allRoleScore = Math.max(
+                0,
+                (((weightedRoleSum * closenessMultiplier) + winBonus) * zeroSupportMultiplier) * winPctMult
+            );
+
+            return { offRole, defRole, supRole, allRoleScore };
+        }
+
+        function renderFormulaCard(mode) {
+            const card = document.getElementById('formulasCard');
+            if (!card) return;
+
+            if (mode === 'sheet') {
+                card.innerHTML = `
+                    <div class="formulas-header">
+                        <span>Award Formulas Reference &mdash; Original Sheet Formulas</span>
+                        <span style="font-size: 11px; font-weight: 400; color: #e5e7eb;">Active Turns fallback to 1 when 0</span>
+                    </div>
+                    <table class="formulas-table">
+                        <tbody>
+                            <tr>
+                                <th>Offensive POY</th>
+                                <td><div class="formula-expr">Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)</div></td>
+                            </tr>
+                            <tr>
+                                <th>Defensive POY</th>
+                                <td><div class="formula-expr">Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)</div></td>
+                            </tr>
+                            <tr>
+                                <th>Overall &amp; Combined MVP</th>
+                                <td>
+                                    <div class="formula-expr">((Offensive Formula [Total Damage] * 0.6) + (Defensive Formula * 0.4)) * Battles Won</div>
+                                    <div class="formula-sub">(((Direct KOs + (Total Damage / 100) + ((Total Damage / Active Turns) * 0.3)) * 0.6) + ((Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)) * 0.4)) * Battles Won</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                card.innerHTML = `
+                    <div class="formulas-header">
+                        <span>Award Formulas Reference &mdash; Balanced + Support &amp; Cross-Conference Mode</span>
+                        <span style="font-size: 11px; font-weight: 400; color: #e5e7eb;">Adjusts for efficiency, hazard/support utility, and conference normalization</span>
+                    </div>
+                    <table class="formulas-table">
+                        <tbody>
+                            <tr>
+                                <th>Offensive POY</th>
+                                <td>
+                                    <div class="formula-expr">[Base Impact + Per-Battle Efficiency Bonus] * Win % Factor (0.90x–1.10x)</div>
+                                    <div class="formula-sub">{[Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)] + [((Direct KOs + (Direct Damage / 100)) / Times Brought) * 2.0]} * (0.90 + 0.20 * Win%)</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Defensive &amp; Support POY</th>
+                                <td>
+                                    <div class="formula-expr">[Durability &amp; Recovery + Support &amp; Disruption + Survival Rate Bonus] * Win % Factor (0.90x–1.10x)</div>
+                                    <div class="formula-sub">{[Battles Survived + (Hits Taken * 0.5) + ((Damage Taken + Damage Healed) / 100)] + [(Hazard Damage / 100) + (Indirect KOs * 1.5) + (Other Indirect Damage / 150)] + [(Battles Survived / Times Brought) * 4.0]} * (0.90 + 0.20 * Win%)</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Combined Cross-Conf MVP</th>
+                                <td>
+                                    <div class="formula-expr">Conference-Normalized Two-Way Rating (50% Off / 50% Def+Support) * Winning Impact Multiplier</div>
+                                    <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.80 + 0.20 * Win%) * (1 + ln(1 + Battles Won) * 0.35)</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>All-Role Contribution</th>
+                                <td>
+                                    <div class="formula-expr">[[(Off + Def + 1.6*Sup) * Off/Def Closeness (0.90x–1.04x) + Win Bonus] * Zero-Sup Penalty (0.65x)] * Win % Factor (0.90x–1.10x)</div>
+                                    <div class="formula-sub">Boosts Support weight (1.6x), uses a gentler Off/Def closeness range, applies the 0.65x zero-support penalty, and scales by (0.90 + 0.20 * Win%)</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+            }
+        }
+
+        function getConferenceBannerClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'conf-banner-blaze';
+            if (lower.includes('volt')) return 'conf-banner-volt';
+            return 'conf-banner-neutral';
+        }
+
+        function getConferencePillClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'conf-pill-blaze';
+            if (lower.includes('volt')) return 'conf-pill-volt';
+            return 'conf-pill-neutral';
+        }
+
+        function renderAwardsBoard() {
+            const grid = document.getElementById('awardsGrid');
+            const combinedContainer = document.getElementById('combinedMvpContainer');
+            if (!grid || !combinedContainer) return;
+
+            const mode = document.getElementById('formulaModeSelect')?.value || 'balanced';
+            renderFormulaCard(mode);
+
+            const searchFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+            const topCountVal = document.getElementById('topCountSelect')?.value || '8';
+            const limit = topCountVal === 'all' ? Infinity : Number(topCountVal);
+
+            const playerToConf = {};
+            const confSet = new Set();
+
+            rawMatches.forEach(m => {
+                const conf = m.conference ? String(m.conference).trim() : 'Main';
+                confSet.add(conf);
+                if (m.player_1) playerToConf[getDisplayName(m.player_1)] = conf;
+                if (m.player_2) playerToConf[getDisplayName(m.player_2)] = conf;
+            });
+
+            const monsByConfAndPlayer = {};
+
+            rawStats.forEach(st => {
+                const player = getDisplayName(st.player);
+                const conf = playerToConf[player] || 'Main';
+                confSet.add(conf);
+
+                if (!monsByConfAndPlayer[conf]) monsByConfAndPlayer[conf] = {};
+                if (!monsByConfAndPlayer[conf][player]) monsByConfAndPlayer[conf][player] = {};
+
+                const pDict = monsByConfAndPlayer[conf][player];
+                const species = st.pokemon;
+                if (!species) return;
+
+                if (!pDict[species]) {
+                    pDict[species] = {
+                        player,
+                        conference: conf,
+                        species,
+                        directKos: 0,
+                        indirectKos: 0,
+                        directDamage: 0,
+                        indirectDamage: 0,
+                        hazardDamage: 0,
+                        totalDamage: 0,
+                        activeTurns: 0,
+                        survived: 0,
+                        hitsTaken: 0,
+                        damageTaken: 0,
+                        damageHealed: 0,
+                        battlesWon: 0,
+                        timesBrought: 0
+                    };
+                }
+
+                const entry = pDict[species];
+                entry.directKos += Number(st.direct_kos || 0);
+                entry.indirectKos += Number(st.indirect_kos || 0);
+                entry.directDamage += Number(st.direct_damage || 0);
+                entry.indirectDamage += Number(st.indirect_damage || 0);
+                entry.hazardDamage += Number(st.hazard_damage || 0);
+                entry.totalDamage += Number(st.total_damage || 0);
+                entry.activeTurns += Number(st.active_turns || 0);
+                entry.survived += Number(st.survived || 0);
+                entry.hitsTaken += Number(st.hits_taken || 0);
+                entry.damageTaken += Number(st.damage_taken || 0);
+                entry.damageHealed += Number(st.damage_healed || 0);
+                entry.battlesWon += Number(st.battle_won || 0);
+                entry.timesBrought += 1;
+            });
+
+            const confNames = Array.from(confSet).sort((a, b) => a.localeCompare(b));
+            if (confNames.length === 0) {
+                combinedContainer.innerHTML = '';
+                grid.innerHTML = '<div class="status-msg">No award data available for this season.</div>';
+                return;
+            }
+
+            const renderContenderRows = (rows) => {
+                if (rows.length === 0) {
+                    return `<tr><td colspan="${showScores ? 4 : 3}" style="text-align:center; color:#5f6368; padding:8px;">No matching contenders</td></tr>`;
+                }
+
+                return rows.slice(0, limit).map((item, idx) => {
+                    const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(item.species, 'color') : '';
+                    const spriteHtml = spriteUrl
+                        ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                        : '';
+                    const scoreCell = showScores
+                        ? `<td class="col-score">${item.score.toFixed(2)}</td>`
+                        : '';
+                    const topCls = idx === 0 ? 'top-contender-row' : '';
+
+                    return `
+                        <tr class="${topCls}">
+                            <td class="col-rank">${idx + 1}</td>
+                            <td class="col-player">${item.player}</td>
+                            <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
+                            ${scoreCell}
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            const mergedMonsByConfAndPlayer = {};
+            confNames.forEach(conf => {
+                const byPlayer = monsByConfAndPlayer[conf] || {};
+                mergedMonsByConfAndPlayer[conf] = {};
+                Object.keys(byPlayer).forEach(player => {
+                    mergeBaseIntoMegaForPlayer(byPlayer[player]);
+                    mergedMonsByConfAndPlayer[conf][player] = byPlayer[player];
+                });
+            });
+
+            // Aggregate Pokémon species stats across ALL conferences for Combined MVP,
+            // tracking every player and conference that used each Pokémon species.
+            const speciesCombinedMap = {};
+            confNames.forEach(conf => {
+                const byPlayer = mergedMonsByConfAndPlayer[conf] || {};
+                Object.entries(byPlayer).forEach(([player, pDict]) => {
+                    Object.values(pDict).forEach(m => {
+                        const sp = m.species;
+                        if (!speciesCombinedMap[sp]) {
+                            speciesCombinedMap[sp] = {
+                                species: sp,
+                                players: [],
+                                conferences: [],
+                                playerConfPairs: [],
+                                directKos: 0,
+                                indirectKos: 0,
+                                directDamage: 0,
+                                indirectDamage: 0,
+                                hazardDamage: 0,
+                                totalDamage: 0,
+                                activeTurns: 0,
+                                survived: 0,
+                                hitsTaken: 0,
+                                damageTaken: 0,
+                                damageHealed: 0,
+                                battlesWon: 0,
+                                timesBrought: 0
+                            };
+                        }
+                        const comb = speciesCombinedMap[sp];
+                        if (!comb.players.includes(player)) comb.players.push(player);
+                        if (!comb.conferences.includes(conf)) comb.conferences.push(conf);
+                        comb.playerConfPairs.push({ player, conf });
+
+                        comb.directKos += Number(m.directKos || 0);
+                        comb.indirectKos += Number(m.indirectKos || 0);
+                        comb.directDamage += Number(m.directDamage || 0);
+                        comb.indirectDamage += Number(m.indirectDamage || 0);
+                        comb.hazardDamage += Number(m.hazardDamage || 0);
+                        comb.totalDamage += Number(m.totalDamage || 0);
+                        comb.activeTurns += Number(m.activeTurns || 0);
+                        comb.survived += Number(m.survived || 0);
+                        comb.hitsTaken += Number(m.hitsTaken || 0);
+                        comb.damageTaken += Number(m.damageTaken || 0);
+                        comb.damageHealed += Number(m.damageHealed || 0);
+                        comb.battlesWon += Number(m.battlesWon || 0);
+                        comb.timesBrought += Number(m.timesBrought || 0);
+                    });
+                });
+            });
+
+            const allCombinedSpeciesList = Object.values(speciesCombinedMap);
+            const combinedScoredSpecies = computeConferenceNormalizedMvp(allCombinedSpeciesList, mode)
+                .map(item => ({
+                    ...item,
+                    score: item.mvpScore,
+                    playersDisplay: item.players.join(', ')
+                }))
+                .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+            const conferenceColumnsHTML = confNames.map(conf => {
+                const byPlayer = mergedMonsByConfAndPlayer[conf] || {};
+                const allConfMons = Object.values(byPlayer).flatMap(pDict => Object.values(pDict));
+
+                const confWithMvp = computeConferenceNormalizedMvp(allConfMons, mode);
+
+                const matchesFilter = (m) =>
+                    !searchFilter ||
+                    m.player.toLowerCase().includes(searchFilter) ||
+                    m.species.toLowerCase().includes(searchFilter) ||
+                    conf.toLowerCase().includes(searchFilter);
+
+                const filteredCandidates = confWithMvp.filter(matchesFilter);
+
+                const offFn = mode === 'sheet' ? computeSheetOffensive : computeBalancedOffensive;
+                const defFn = mode === 'sheet' ? computeSheetDefensive : computeBalancedDefensiveSupport;
+
+                const offensiveList = filteredCandidates
+                    .map(m => ({ ...m, score: offFn(m) }))
+                    .sort((a, b) => b.score - a.score || b.directKos - a.directKos || b.directDamage - a.directDamage);
+
+                const defensiveList = filteredCandidates
+                    .map(m => ({ ...m, score: defFn(m) }))
+                    .sort((a, b) => b.score - a.score || b.survived - a.survived || b.hitsTaken - a.hitsTaken);
+
+                const confMvpList = filteredCandidates
+                    .map(m => ({ ...m, score: m.mvpScore }))
+                    .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+                const allRoleConfList = filteredCandidates
+                    .map(m => {
+                        const rb = computeRoleBreakdown(m, mode);
+                        return { ...m, ...rb, score: rb.allRoleScore };
+                    })
+                    .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+                const bannerClass = getConferenceBannerClass(conf);
+                const defLabel = mode === 'sheet' ? 'Defensive POY' : 'Defensive & Support POY';
+
+                return `
+                    <div class="conf-column">
+                        <div class="conf-title-banner ${bannerClass}">
+                            <span>${conf}</span>
+                            <span style="font-size:11px; font-weight:600; opacity:0.85;">${filteredCandidates.length} Eligible</span>
+                        </div>
+
+                        <div class="award-section-header">
+                            <span>Offensive POY</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(offensiveList)}
+                            </tbody>
+                        </table>
+
+                        <div class="award-section-header">
+                            <span>${defLabel}</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(defensiveList)}
+                            </tbody>
+                        </table>
+
+                        <div class="award-section-header">
+                            <span>Conference MVP</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(confMvpList)}
+                            </tbody>
+                        </table>
+
+                        <div class="award-section-header">
+                            <span>Overall Role Contribution (Off + Def + Sup)</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(allRoleConfList)}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Combined Cross-Conference MVP Leaderboard (aggregating stats across all conferences & showing all users)
+            const filteredCrossConf = combinedScoredSpecies.filter(m =>
+                !searchFilter ||
+                m.playersDisplay.toLowerCase().includes(searchFilter) ||
+                m.species.toLowerCase().includes(searchFilter) ||
+                m.conferences.some(cf => cf.toLowerCase().includes(searchFilter))
+            );
+
+            const renderConfBadges = (confs) => confs.map(cf => {
+                const pillCls = getConferencePillClass(cf);
+                return `<span class="conf-pill ${pillCls}" style="margin-right:3px;">${cf}</span>`;
+            }).join('');
+
+            const combinedLimit = topCountVal === 'all' ? Infinity : Math.max(10, Number(topCountVal));
+            const combinedRowsHTML = filteredCrossConf.length === 0
+                ? `<tr><td colspan="${showScores ? 7 : 5}" style="text-align:center; color:#5f6368; padding:10px;">No matching MVP contenders</td></tr>`
+                : filteredCrossConf.slice(0, combinedLimit).map((item, idx) => {
+                      const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(item.species, 'color') : '';
+                      const spriteHtml = spriteUrl
+                          ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                          : '';
+                      const topCls = idx === 0 ? 'top-contender-row' : '';
+                      const winPct = item.timesBrought > 0 ? ((item.battlesWon / item.timesBrought) * 100).toFixed(1) : '0.0';
+                      const recordStr = `${winPct}%`;
+
+                      const extraCols = showScores
+                          ? mode === 'balanced'
+                              ? `<td class="col-metric">${item.offIndex.toFixed(1)}</td>
+                                 <td class="col-metric">${item.defIndex.toFixed(1)}</td>
+                                 <td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>
+                                 <td class="col-score">${item.mvpScore.toFixed(2)}</td>`
+                              : `<td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>
+                                 <td class="col-score">${item.mvpScore.toFixed(2)}</td>`
+                          : `<td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>`;
+
+                      return `
+                          <tr class="${topCls}">
+                              <td class="col-rank">${idx + 1}</td>
+                              <td class="col-conf" style="width:auto; white-space:nowrap;">${renderConfBadges(item.conferences)}</td>
+                              <td class="col-player" style="width:auto;">${item.playersDisplay}</td>
+                              <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
+                              ${extraCols}
+                          </tr>
+                      `;
+                  }).join('');
+
+            const combinedHeaders = showScores
+                ? mode === 'balanced'
+                    ? `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric" title="Combined Offensive Rating (50 = Pool Avg)">Off Idx</th>
+                           <th class="col-metric" title="Combined Defensive & Support Rating (50 = Pool Avg)">Def/Sup Idx</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
+                           <th class="col-score">Combined MVP</th>
+                       </tr>`
+                    : `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
+                           <th class="col-score">MVP Score</th>
+                       </tr>`
+                : `<tr>
+                       <th class="col-rank">#</th>
+                       <th class="col-conf">Conferences</th>
+                       <th class="col-player">Players</th>
+                       <th class="col-mon">Pokémon</th>
+                       <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
+                   </tr>`;
+
+            combinedContainer.innerHTML = `
+                <div class="combined-mvp-card">
+                    <div class="combined-mvp-banner">
+                        <span>Combined Cross-Conference MVP Leaderboard</span>
+                        <span style="font-size:11px; font-weight:600; opacity:0.9;">
+                            Aggregates Pokémon stats across conferences &amp; lists all players who used the Pokémon
+                        </span>
+                    </div>
+                    <table class="contenders-table">
+                        <thead>
+                            ${combinedHeaders}
+                        </thead>
+                        <tbody>
+                            ${combinedRowsHTML}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Render Combined Cross-Conference Overall Role Contribution (Offense + Defense + Support)
+            const allRoleContainer = document.getElementById('allRoleContainer');
+            if (allRoleContainer) {
+                const scoredAllRole = combinedScoredSpecies
+                    .map(item => {
+                        const rb = computeRoleBreakdown(item, mode);
+                        return { ...item, ...rb, score: rb.allRoleScore };
+                    })
+                    .filter(m =>
+                        !searchFilter ||
+                        m.playersDisplay.toLowerCase().includes(searchFilter) ||
+                        m.species.toLowerCase().includes(searchFilter) ||
+                        m.conferences.some(cf => cf.toLowerCase().includes(searchFilter))
+                    )
+                    .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+                const allRoleRowsHTML = scoredAllRole.length === 0
+                    ? `<tr><td colspan="${showScores ? 8 : 5}" style="text-align:center; color:#5f6368; padding:10px;">No matching role contenders</td></tr>`
+                    : scoredAllRole.slice(0, combinedLimit).map((item, idx) => {
+                          const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(item.species, 'color') : '';
+                          const spriteHtml = spriteUrl
+                              ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                              : '';
+                          const topCls = idx === 0 ? 'top-contender-row' : '';
+                          const winPct = item.timesBrought > 0 ? ((item.battlesWon / item.timesBrought) * 100).toFixed(1) : '0.0';
+                          const recordStr = `${winPct}%`;
+
+                          const roleCols = showScores
+                              ? `<td class="col-metric">${item.offRole.toFixed(1)}</td>
+                                 <td class="col-metric">${item.defRole.toFixed(1)}</td>
+                                 <td class="col-metric">${item.supRole.toFixed(1)}</td>
+                                 <td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>
+                                 <td class="col-score">${item.allRoleScore.toFixed(2)}</td>`
+                              : `<td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>`;
+
+                          return `
+                              <tr class="${topCls}">
+                                  <td class="col-rank">${idx + 1}</td>
+                                  <td class="col-conf" style="width:auto; white-space:nowrap;">${renderConfBadges(item.conferences)}</td>
+                                  <td class="col-player" style="width:auto;">${item.playersDisplay}</td>
+                                  <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
+                                  ${roleCols}
+                              </tr>
+                          `;
+                      }).join('');
+
+                const allRoleHeaders = showScores
+                    ? `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric" title="Offense Role Contribution">Off Role</th>
+                           <th class="col-metric" title="Defense Role Contribution (Durability & Survival)">Def Role</th>
+                           <th class="col-metric" title="Support Role Contribution (Hazards, Indirect KOs & Chip)">Sup Role</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
+                           <th class="col-score">All-Role Score</th>
+                       </tr>`
+                    : `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
+                       </tr>`;
+
+                allRoleContainer.innerHTML = `
+                    <div class="combined-mvp-card">
+                        <div class="combined-mvp-banner" style="background: linear-gradient(90deg, #14532d 0%, #166534 100%);">
+                            <span>Overall Role Contribution Leaderboard (Offense + Defense + Support)</span>
+                            <span style="font-size:11px; font-weight:600; opacity:0.92;">
+                                All-around stat contribution across every role &amp; conference
+                            </span>
+                        </div>
+                        <table class="contenders-table">
+                            <thead>
+                                ${allRoleHeaders}
+                            </thead>
+                            <tbody>
+                                ${allRoleRowsHTML}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = conferenceColumnsHTML;
+        }
+    </script>
+</body>
+</html>

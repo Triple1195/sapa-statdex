@@ -532,6 +532,69 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        .conf-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+            gap: 20px;
+            align-items: start;
+        }
+        .conf-panel {
+            background: var(--card-bg, #fff);
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 11px;
+        }
+        .conf-header-row {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .conf-banner {
+            background: #d1d5db;
+            color: #111827;
+            font-weight: 800;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            border: 1px solid #9ca3af;
+        }
+        .conf-records-table, .conf-mini-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10.5px;
+        }
+        .conf-records-table th, .conf-records-table td,
+        .conf-mini-table th, .conf-mini-table td {
+            border: 1px solid #d1d5db;
+            padding: 2px 5px;
+        }
+        .conf-section-title {
+            background: #e5e7eb;
+            font-weight: 700;
+            text-align: center;
+            padding: 3px 6px;
+            border: 1px solid #9ca3af;
+            border-bottom: none;
+        }
+        .conf-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .conf-bottom-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 8px;
+        }
+        .rank-1 { background: #fce8b2; font-weight: 700; }
+        .rank-2 { background: #e8eaed; }
+        .rank-3 { background: #f9cb9c; }
     </style>
 </head>
 <body>
@@ -541,8 +604,9 @@
         
         <div class="header-center-group">
             <div class="header-tabs">
-                <button class="header-tab-button active" onclick="switchTab('statdex')">Statdex</button>
-                <button class="header-tab-button" onclick="switchTab('playerdex')">Playerdex</button>
+                <button class="header-tab-button active" onclick="switchTab('statdex', this)">Statdex</button>
+                <button class="header-tab-button" onclick="switchTab('playerdex', this)">Playerdex</button>
+                <button class="header-tab-button" onclick="switchTab('conference', this)">Conference Stats</button>
             </div>
 
             <div class="header-filters">
@@ -562,7 +626,7 @@
 
                 <div class="header-filter-group">
                     <label for="playerSearch">Search Player:</label>
-                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderMatchesSheetUI(); renderPlayerdex();">
+                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderMatchesSheetUI(); renderPlayerdex(); renderConferenceStats();">
                 </div>
             </div>
         </div>
@@ -582,6 +646,12 @@
                 <div class="status-msg">Loading playerdex data...</div>
             </div>
         </div>
+
+        <div id="conference" class="tab-content">
+            <div id="conferenceStatsGrid" class="conf-stats-grid">
+                <div class="status-msg">Loading conference statistics...</div>
+            </div>
+        </div>
     </div>
 
     <!-- Load external configuration and shared helpers -->
@@ -598,42 +668,133 @@
         window.displayToTagMap = {};   
 
         window.addEventListener('DOMContentLoaded', () => { initApp(); });
-        function normalizeTag(tag) {
-            return String(tag || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        }
-        // Helper function to resolve draft cost for alternate forms & regional variants
+
+        // Helper function to resolve draft cost for alternate forms, Megas, regional & cosmetic variants
         function getDraftCost(species, draftCosts) {
-            if (draftCosts[species] !== undefined) {
-                return Number(draftCosts[species]);
+            if (!species) return 0;
+
+            if (!window._normalizedDraftCosts) {
+                window._normalizedDraftCosts = {};
+                for (const [key, val] of Object.entries(draftCosts)) {
+                    const normKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    window._normalizedDraftCosts[normKey] = Number(val);
+                }
             }
-            
+
+            const lookup = (name) => {
+                if (draftCosts[name] !== undefined) return Number(draftCosts[name]);
+                const norm = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (window._normalizedDraftCosts[norm] !== undefined) {
+                    return window._normalizedDraftCosts[norm];
+                }
+                return undefined;
+            };
+
+            let cost = lookup(species);
+            if (cost !== undefined) return cost;
+
             if (species.includes('-Mega')) {
-                const base = species.replace('-Mega', '');
-                if (draftCosts[`Mega ${base}`] !== undefined) return Number(draftCosts[`Mega ${base}`]);
-                if (draftCosts[base] !== undefined) return Number(draftCosts[base]);
-            }
-            
-            if (species.includes('-Alola')) {
-                const base = species.replace('-Alola', '');
-                if (draftCosts[`Alolan ${base}`] !== undefined) return Number(draftCosts[`Alolan ${base}`]);
+                const parts = species.split('-Mega');
+                const base = parts[0];
+                const suffix = parts[1] ? parts[1].replace('-', ' ').trim() : '';
+
+                const candidates = [
+                    `Mega ${base}${suffix ? ' ' + suffix : ''}`,
+                    `${base}-Mega${suffix ? '-' + suffix : ''}`,
+                    base
+                ];
+                for (const c of candidates) {
+                    cost = lookup(c);
+                    if (cost !== undefined) return cost;
+                }
             }
 
-            if (species.includes('-Galar')) {
-                const base = species.replace('-Galar', '');
-                if (draftCosts[`Galarian ${base}`] !== undefined) return Number(draftCosts[`Galarian ${base}`]);
+            const regionals = [
+                { tag: '-Alola', prefix: 'Alolan' },
+                { tag: '-Galar', prefix: 'Galarian' },
+                { tag: '-Hisui', prefix: 'Hisuian' },
+                { tag: '-Paldea', prefix: 'Paldean' }
+            ];
+            for (const r of regionals) {
+                if (species.includes(r.tag)) {
+                    const base = species.replace(r.tag, '');
+                    cost = lookup(`${r.prefix} ${base}`) ?? lookup(`${base}${r.tag}`) ?? lookup(base);
+                    if (cost !== undefined) return cost;
+                }
             }
 
-            if (species.includes('-Hisui')) {
-                const base = species.replace('-Hisui', '');
-                if (draftCosts[`Hisuian ${base}`] !== undefined) return Number(draftCosts[`Hisuian ${base}`]);
+            const genies = ['Thundurus', 'Landorus', 'Tornadus', 'Enamorus'];
+            if (genies.includes(species)) {
+                cost = lookup(`${species}-Incarnate`) ?? lookup(`${species} Incarnate`);
+                if (cost !== undefined) return cost;
             }
 
-            if (species.includes('-Paldea')) {
-                const base = species.replace('-Paldea', '');
-                if (draftCosts[`Paldean ${base}`] !== undefined) return Number(draftCosts[`Paldean ${base}`]);
+            if (species.includes('-')) {
+                const baseSpecies = species.split('-')[0];
+                cost = lookup(baseSpecies);
+                if (cost !== undefined) return cost;
             }
 
             return 0;
+        }
+
+        // Merges base form stats into Mega form stats ONLY when the player owns/has a Mega form entry
+        function mergeBaseIntoMegaForPlayer(monDict) {
+            const allSpecies = Object.keys(monDict);
+            const megaSpeciesList = allSpecies.filter(sp => sp.includes('-Mega'));
+
+            const baseToMegas = {};
+            megaSpeciesList.forEach(megaSp => {
+                const baseSp = megaSp.split('-Mega')[0];
+                if (!baseToMegas[baseSp]) baseToMegas[baseSp] = [];
+                baseToMegas[baseSp].push(megaSp);
+            });
+
+            Object.entries(baseToMegas).forEach(([baseSp, megas]) => {
+                if (!monDict[baseSp]) return;
+
+                megas.sort();
+                const targetMega = megas[0];
+                const baseObj = monDict[baseSp];
+                const megaObj = monDict[targetMega];
+
+                if (baseObj.nicknamesSet && megaObj.nicknamesSet) {
+                    baseObj.nicknamesSet.forEach(nick => megaObj.nicknamesSet.add(nick));
+                }
+
+                megaObj.timesBrought = (megaObj.timesBrought || 0) + (baseObj.timesBrought || 0);
+                megaObj.brought = (megaObj.brought || 0) + (baseObj.brought || 0);
+                megaObj.battlesActive = (megaObj.battlesActive || 0) + (baseObj.battlesActive || 0);
+
+                megaObj.directKo = (megaObj.directKo || 0) + (baseObj.directKo || 0);
+                megaObj.indirectKo = (megaObj.indirectKo || 0) + (baseObj.indirectKo || 0);
+
+                megaObj.damageDealt = (megaObj.damageDealt || 0) + (baseObj.damageDealt || 0);
+                megaObj.damageDirect = (megaObj.damageDirect || 0) + (baseObj.damageDirect || 0);
+                megaObj.damageIndirect = (megaObj.damageIndirect || 0) + (baseObj.damageIndirect || 0);
+
+                megaObj.totalDmg = (megaObj.totalDmg || 0) + (baseObj.totalDmg || 0);
+                megaObj.directDmg = (megaObj.directDmg || 0) + (baseObj.directDmg || 0);
+                megaObj.indirectDmg = (megaObj.indirectDmg || 0) + (baseObj.indirectDmg || 0);
+                megaObj.hazardDmg = (megaObj.hazardDmg || 0) + (baseObj.hazardDmg || 0);
+                megaObj.otherIndirectDmg = (megaObj.otherIndirectDmg || 0) + (baseObj.otherIndirectDmg || 0);
+
+                megaObj.hitsTaken = (megaObj.hitsTaken || 0) + (baseObj.hitsTaken || 0);
+                megaObj.damageTaken = (megaObj.damageTaken || 0) + (baseObj.damageTaken || 0);
+                megaObj.takenDmg = (megaObj.takenDmg || 0) + (baseObj.takenDmg || 0);
+
+                megaObj.damageHeal = (megaObj.damageHeal || 0) + (baseObj.damageHeal || 0);
+                megaObj.healedDmg = (megaObj.healedDmg || 0) + (baseObj.healedDmg || 0);
+
+                megaObj.activeTurns = (megaObj.activeTurns || 0) + (baseObj.activeTurns || 0);
+                megaObj.turns = (megaObj.turns || 0) + (baseObj.turns || 0);
+
+                megaObj.survived = (megaObj.survived || 0) + (baseObj.survived || 0);
+                megaObj.fainted = (megaObj.fainted || 0) + (baseObj.fainted || 0);
+                megaObj.battleWon = (megaObj.battleWon || 0) + (baseObj.battleWon || 0);
+
+                delete monDict[baseSp];
+            });
         }
 
         async function tursoQuery(statements) {
@@ -675,27 +836,27 @@
         }
 
         async function initApp() {
-        try {
-        const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        
-                        const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
-                        if (aliasResult && aliasResult[0]) {
-                            aliasResult[0].forEach(row => {
-                                const disp = (row.display_name || '').trim();
-                                const rawTags = String(row.showdown_tag || '').split(',');
-                                rawTags.forEach((rawTag, idx) => {
-                                    const cleanTag = rawTag.trim();
-                                    const normTag = normalizeAliasTag(cleanTag);
-                                    if (disp && normTag) {
-                                        window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
-                                        window.playerAliasesMap[normTag] = disp;
-                                        if (idx === 0) {
-                                            window.displayToTagMap[disp.toLowerCase()] = cleanTag;
-                                        }
-                                    }
-                                });
-                            });
-                        }
+            try {
+const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+                const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
+                if (aliasResult && aliasResult[0]) {
+                    aliasResult[0].forEach(row => {
+                        const disp = (row.display_name || '').trim();
+                        const rawTags = String(row.showdown_tag || '').split(',');
+                        rawTags.forEach((rawTag, idx) => {
+                            const cleanTag = rawTag.trim();
+                            const normTag = normalizeAliasTag(cleanTag);
+                            if (disp && normTag) {
+                                window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
+                                window.playerAliasesMap[normTag] = disp;
+                                if (idx === 0) {
+                                    window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                                }
+                            }
+                        });
+                    });
+                }
 
                 const results = await tursoQuery([{ sql: "SELECT season FROM seasons ORDER BY season DESC" }]);
                 if (!results) return;
@@ -763,6 +924,7 @@
                 rawStats = results[1];
                 
                 rawDraftCosts = {};
+                window._normalizedDraftCosts = null;
                 if (results[2]) {
                     results[2].forEach(row => {
                         rawDraftCosts[row.pokemon_name] = Number(row.draft_cost || 0);
@@ -785,6 +947,7 @@
 
                 renderMatchesSheetUI();
                 renderPlayerdex();
+                renderConferenceStats();
             } catch (err) {
                 console.error("Error loading seasonal data:", err);
             }
@@ -1094,12 +1257,10 @@
             }).join('');
         }
 
-        // Render Full Playerdex View Separated by Conference and Sorted by Record
         function renderPlayerdex() {
             const playerFilter = document.getElementById('playerSearch').value.toLowerCase();
             const grid = document.getElementById('playerdexGrid');
 
-            // 1. Calculate Player Set & Game Records, and map players to conferences
             const playerRecords = {};
             const playerConferences = {};
             const matchGroups = {};
@@ -1157,7 +1318,6 @@
                 }
             });
 
-            // 2. Build player weekly schedules from rawMatches
             const playerSchedules = {};
             Object.values(matchGroups).forEach(matchObj => {
                 const info = matchObj.info;
@@ -1186,7 +1346,6 @@
                 playerSchedules[p2].push({ week: weekNum, opponent: p1, pWins: p2Wins, oWins: p1Wins, played: hasPlayed });
             });
 
-            // 3. Group stats by player and collect all unique nicknames per pokemon
             const playerMap = {};
             rawStats.forEach(st => {
                 const dispName = getDisplayName(st.player);
@@ -1233,7 +1392,10 @@
                 pObj.battleWon += Number(st.battle_won || 0);
             });
 
-            // 4. Group players by Conference
+            Object.keys(playerMap).forEach(dispName => {
+                mergeBaseIntoMegaForPlayer(playerMap[dispName].pokemon);
+            });
+
             const conferenceMap = {};
             Object.keys(playerMap).forEach(player => {
                 if (playerFilter && !player.toLowerCase().includes(playerFilter)) return;
@@ -1248,7 +1410,6 @@
                 return;
             }
 
-            // 5. Sort players within each conference by record
             confKeys.forEach(conf => {
                 conferenceMap[conf].sort((a, b) => {
                     const recA = playerRecords[a] || { setWins: 0, setLosses: 0, gameWins: 0, gameLosses: 0 };
@@ -1259,7 +1420,6 @@
                 });
             });
 
-            // 6. Build HTML for each conference and its sorted players
             grid.innerHTML = confKeys.map(conf => {
                 const playersInConf = conferenceMap[conf];
                 if (playersInConf.length === 0) return '';
@@ -1298,43 +1458,71 @@
                         `;
                     }).join('');
 
-                    const totals = {
-                        timesBrought: pokemons.reduce((acc, m) => acc + m.timesBrought, 0) || 1,
-                        battlesActive: pokemons.reduce((acc, m) => acc + m.battlesActive, 0) || 1,
-                        directKo: pokemons.reduce((acc, m) => acc + m.directKo, 0) || 1,
-                        indirectKo: pokemons.reduce((acc, m) => acc + m.indirectKo, 0) || 1,
-                        damageDealt: pokemons.reduce((acc, m) => acc + m.damageDealt, 0) || 1,
-                        damageDirect: pokemons.reduce((acc, m) => acc + m.damageDirect, 0) || 1,
-                        damageIndirect: pokemons.reduce((acc, m) => acc + m.damageIndirect, 0) || 1,
-                        hitsTaken: pokemons.reduce((acc, m) => acc + m.hitsTaken, 0) || 1,
-                        damageTaken: pokemons.reduce((acc, m) => acc + m.damageTaken, 0) || 1,
-                        damageHeal: pokemons.reduce((acc, m) => acc + m.damageHeal, 0) || 1,
-                        activeTurns: pokemons.reduce((acc, m) => acc + m.activeTurns, 0) || 1,
-                        survived: pokemons.reduce((acc, m) => acc + m.survived, 0) || 1,
-                        battleWon: pokemons.reduce((acc, m) => acc + m.battleWon, 0) || 1
+                    const teamTotals = {
+                        directKo: pokemons.reduce((acc, m) => acc + m.directKo, 0),
+                        damageDirect: pokemons.reduce((acc, m) => acc + m.damageDirect, 0),
+                        battleWon: pokemons.reduce((acc, m) => acc + m.battleWon, 0),
+                        survived: pokemons.reduce((acc, m) => acc + m.survived, 0),
+                        damageHeal: pokemons.reduce((acc, m) => acc + m.damageHeal, 0),
+                        activeTurns: pokemons.reduce((acc, m) => acc + m.activeTurns, 0),
+                        indirectKo: pokemons.reduce((acc, m) => acc + m.indirectKo, 0),
+                        damageIndirect: pokemons.reduce((acc, m) => acc + m.damageIndirect, 0),
+                        timesBrought: pokemons.reduce((acc, m) => acc + m.timesBrought, 0)
                     };
 
+                    const tvrWeights = [
+                        { key: 'directKo', weight: 0.15 },
+                        { key: 'damageDirect', weight: 0.15 },
+                        { key: 'battleWon', weight: 0.15 },
+                        { key: 'survived', weight: 0.15 },
+                        { key: 'damageHeal', weight: 0.05 },
+                        { key: 'activeTurns', weight: 0.10 },
+                        { key: 'indirectKo', weight: 0.05 },
+                        { key: 'damageIndirect', weight: 0.05 },
+                        { key: 'timesBrought', weight: 0.15 }
+                    ];
+
+                    const activeWeightSum = tvrWeights.reduce(
+                        (sum, item) => sum + (teamTotals[item.key] > 0 ? item.weight : 0),
+                        0
+                    ) || 1;
+
                     pokemons.forEach(m => {
-                        const shares = [
-                            m.timesBrought / totals.timesBrought,
-                            m.battlesActive / totals.battlesActive,
-                            m.directKo / totals.directKo,
-                            m.indirectKo / totals.indirectKo,
-                            m.damageDealt / totals.damageDealt,
-                            m.damageDirect / totals.damageDirect,
-                            m.damageIndirect / totals.damageIndirect,
-                            m.hitsTaken / totals.hitsTaken,
-                            m.damageTaken / totals.damageTaken,
-                            m.damageHeal / totals.damageHeal,
-                            m.activeTurns / totals.activeTurns,
-                            m.survived / totals.survived,
-                            m.battleWon / totals.battleWon
-                        ];
-                        m.tvr = (shares.reduce((a, b) => a + b, 0) / shares.length) * 100;
+                        const games = m.timesBrought || 1;
+                        const kosPerGame = (m.directKo + m.indirectKo) / games;
+                        const netDmgPerGame = Math.max(
+                            0,
+                            (m.damageDirect + m.damageIndirect + m.damageHeal - m.damageTaken) / games
+                        );
+                        const winRate = m.battleWon / games;
+                        const survivalRate = m.survived / games;
+
+                        m.rawEfficiency =
+                            0.35 * (kosPerGame / 1.5) +
+                            0.25 * (netDmgPerGame / 150) +
+                            0.25 * winRate +
+                            0.15 * survivalRate;
+                    });
+
+                    const totalRawEfficiency = pokemons.reduce((acc, m) => acc + m.rawEfficiency, 0) || 1;
+
+                    pokemons.forEach(m => {
+                        let weightedShare = 0;
+                        tvrWeights.forEach(item => {
+                            if (teamTotals[item.key] > 0) {
+                                const w = item.weight / activeWeightSum;
+                                weightedShare += w * (m[item.key] / teamTotals[item.key]);
+                            }
+                        });
+
+                        m.tvr = weightedShare * 100;
+                        m.ber = (m.rawEfficiency / totalRawEfficiency) * 100;
 
                         const cost = getDraftCost(m.species, rawDraftCosts);
                         m.pvr = (cost / totalSeasonBudget) * 100;
-                        m.ou = m.pvr > 0 ? m.tvr / m.pvr : 0;
+
+                        m.ouVolume = m.pvr > 0 ? m.tvr / m.pvr : 0;
+                        m.ouEfficiency = m.pvr > 0 ? m.ber / m.pvr : 0;
                     });
 
                     pokemons.sort((a, b) => b.tvr - a.tvr);
@@ -1345,19 +1533,22 @@
                         else if (index === 1) rankClass = 'podium-silver';
                         else if (index === 2) rankClass = 'podium-bronze';
 
-                        const ouClass = m.ou > 1 ? 'ou-blue' : (m.ou < 1 ? 'ou-red' : '');
+                        const volOuClass = m.ouVolume > 1 ? 'ou-blue' : (m.ouVolume < 1 ? 'ou-red' : '');
+                        const effOuClass = m.ouEfficiency > 1 ? 'ou-blue' : (m.ouEfficiency < 1 ? 'ou-red' : '');
 
                         return `
                             <tr>
-                                <td class="${rankClass}">${m.species}</td>
-                                <td style="text-align:right;" class="${rankClass}">${m.tvr.toFixed(1)}%</td>
-                                <td style="text-align:right;" class="${rankClass}">${m.pvr.toFixed(1)}%</td>
-                                <td style="text-align:right;" class="${ouClass}">${m.ou.toFixed(2)}</td>
+                                <td class="${rankClass}" style="padding:3px 4px; font-size:10.5px;">${m.species}</td>
+                                <td style="text-align:right; padding:3px 4px; font-size:10.5px;" class="${rankClass}">${m.tvr.toFixed(1)}%</td>
+                                <td style="text-align:right; padding:3px 4px; font-size:10.5px;" class="${rankClass}">${m.ber.toFixed(1)}%</td>
+                                <td style="text-align:right; padding:3px 4px; font-size:10.5px;" class="${rankClass}">${m.pvr.toFixed(1)}%</td>
+                                <td style="text-align:right; padding:3px 4px; font-size:10.5px;" class="${volOuClass}">${m.ouVolume.toFixed(2)}</td>
+                                <td style="text-align:right; padding:3px 4px; font-size:10.5px;" class="${effOuClass}">${m.ouEfficiency.toFixed(2)}</td>
                             </tr>
                         `;
                     }).join('');
 
-                    const pokemonCardsHTML = pokemons.map((m, idx) => {
+                    const pokemonCardsHTML = pokemons.map((m) => {
                         const spriteUrl = getSpriteUrl(m.species, 'color');
                         const directAvg = m.battlesActive > 0 ? (m.directKo / m.battlesActive).toFixed(1) : '0.0';
                         const indirectAvg = m.battlesActive > 0 ? (m.indirectKo / m.battlesActive).toFixed(1) : '0.0';
@@ -1375,9 +1566,9 @@
 
                         return `
                             <div class="pokemon-card-cell">
-                                <div style="background:#e5e7eb; padding:4px 8px; font-weight:bold; border-bottom:1px solid #bdc1c6; display:flex; justify-content:space-between;">
-                                    <span>Team Value Ratio</span>
-                                    <span>${m.tvr.toFixed(2)}%</span>
+                                <div style="background:#e5e7eb; padding:4px 8px; font-weight:bold; border-bottom:1px solid #bdc1c6; display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>TVR: ${m.tvr.toFixed(1)}% (${m.ouVolume.toFixed(2)}x)</span>
+                                    <span>BER: ${m.ber.toFixed(1)}% (${m.ouEfficiency.toFixed(2)}x)</span>
                                 </div>
                                 <div class="pcard-body">
                                     <div class="pcard-left-col">
@@ -1427,14 +1618,16 @@
                                     <div style="padding:10px; text-align:center; background:#fafafa; border-bottom:1px solid #bdc1c6;">
                                         <div style="font-weight:bold; font-size:14px;">Record: ${rec.setWins}-${rec.setLosses} (${rec.gameWins}-${rec.gameLosses})</div>
                                     </div>
-                                    <div style="background:#202124; color:#fff; padding:6px; text-align:center; font-weight:bold; font-size:12px;">Team Value Ratio</div>
+                                    <div style="background:#202124; color:#fff; padding:6px; text-align:center; font-weight:bold; font-size:12px;">Value Ratings</div>
                                     <table class="playerdex-summary-table">
                                         <thead>
                                             <tr>
-                                                <th>Pokemon</th>
-                                                <th style="text-align:right;">TVR</th>
-                                                <th style="text-align:right;">PVR</th>
-                                                <th style="text-align:right;">O/U</th>
+                                                <th style="padding:3px 4px; font-size:10px;" title="Pokémon Species">Mon</th>
+                                                <th style="text-align:right; padding:3px 4px; font-size:10px;" title="Team Value Rating">Team</th>
+                                                <th style="text-align:right; padding:3px 4px; font-size:10px;" title="Battle Value Rating">Battle</th>
+                                                <th style="text-align:right; padding:3px 4px; font-size:10px;" title="Draft Value Rating">Draft</th>
+                                                <th style="text-align:right; padding:3px 4px; font-size:10px;" title="Team Over/Under">Team O/U</th>
+                                                <th style="text-align:right; padding:3px 4px; font-size:10px;" title="Battle Over/Under">Battle O/U</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1478,12 +1671,536 @@
             }).join('');
         }
 
-        function switchTab(tabId) {
+        function renderConferenceStats() {
+            const container = document.getElementById('conferenceStatsGrid');
+            if (!container) return;
+
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').toLowerCase();
+
+            // 1. Group matches & games by conference
+            const matchGroups = {};
+            rawMatches.forEach(m => {
+                if (!matchGroups[m.match_id]) {
+                    matchGroups[m.match_id] = { info: m, games: [] };
+                }
+                if (m.game_number) {
+                    matchGroups[m.match_id].games.push(m);
+                }
+            });
+
+            const confData = {};
+            const playerToConf = {};
+            const playerWL = {};
+
+            const ensureConf = (conf) => {
+                if (!confData[conf]) {
+                    confData[conf] = {
+                        name: conf,
+                        longestGame: null,
+                        shortestGame: null,
+                        players: new Set(),
+                        monsByPlayer: {}
+                    };
+                }
+                return confData[conf];
+            };
+
+            Object.values(matchGroups).forEach(({ info, games }) => {
+                if (!info.player_1 || !info.player_2) return;
+                const p1 = getDisplayName(info.player_1);
+                const p2 = getDisplayName(info.player_2);
+                const conf = info.conference ? String(info.conference) : 'Main';
+                const cObj = ensureConf(conf);
+
+                playerToConf[p1] = conf;
+                playerToConf[p2] = conf;
+                cObj.players.add(p1);
+                cObj.players.add(p2);
+
+                if (!playerWL[p1]) playerWL[p1] = { w: 0, l: 0 };
+                if (!playerWL[p2]) playerWL[p2] = { w: 0, l: 0 };
+
+                games.forEach(g => {
+                    const w = getDisplayName(g.winner);
+                    if (w) {
+                        if (w.toLowerCase() === p1.toLowerCase()) {
+                            playerWL[p1].w++;
+                            playerWL[p2].l++;
+                        } else if (w.toLowerCase() === p2.toLowerCase()) {
+                            playerWL[p2].w++;
+                            playerWL[p1].l++;
+                        }
+                    }
+
+                    const turns = Number(g.turns ?? g.total_turns ?? g.turn_count ?? 0);
+                    if (turns > 0) {
+                        const label = `Wk ${info.week || '?'} - ${p1} Vs. ${p2} (G${g.game_number})`;
+                        const replayUrl = (g.replay_url || '').trim();
+                        if (!cObj.longestGame || turns > cObj.longestGame.turns) {
+                            cObj.longestGame = { turns, label, replayUrl };
+                        }
+                        if (!cObj.shortestGame || turns < cObj.shortestGame.turns) {
+                            cObj.shortestGame = { turns, label, replayUrl };
+                        }
+                    }
+                });
+            });
+
+            // 2. Aggregate Pokémon stats per player within each conference
+            rawStats.forEach(st => {
+                const player = getDisplayName(st.player);
+                const conf = playerToConf[player] || 'Main';
+                const cObj = ensureConf(conf);
+                cObj.players.add(player);
+
+                if (!cObj.monsByPlayer[player]) {
+                    cObj.monsByPlayer[player] = {};
+                }
+                const pMonDict = cObj.monsByPlayer[player];
+
+                if (!pMonDict[st.pokemon]) {
+                    pMonDict[st.pokemon] = {
+                        player,
+                        species: st.pokemon,
+                        brought: 0,
+                        timesBrought: 0,
+                        directKo: 0,
+                        indirectKo: 0,
+                        totalDmg: 0,
+                        directDmg: 0,
+                        indirectDmg: 0,
+                        hazardDmg: 0,
+                        otherIndirectDmg: 0,
+                        takenDmg: 0,
+                        hitsTaken: 0,
+                        healedDmg: 0,
+                        survived: 0,
+                        battleWon: 0,
+                        turns: 0
+                    };
+                }
+
+                const m = pMonDict[st.pokemon];
+                const indDmg = Number(st.indirect_damage || 0);
+                const hasExplicitHazard =
+                    st.hazard_damage !== undefined &&
+                    st.hazard_damage !== null &&
+                    String(st.hazard_damage).trim() !== '';
+                const hazDmg = hasExplicitHazard ? Number(st.hazard_damage || 0) : indDmg;
+                const otherInd = hasExplicitHazard ? Math.max(0, indDmg - hazDmg) : 0;
+
+                m.brought += 1;
+                m.timesBrought += 1;
+                m.directKo += Number(st.direct_kos || 0);
+                m.indirectKo += Number(st.indirect_kos || 0);
+                m.totalDmg += Number(st.total_damage || 0);
+                m.directDmg += Number(st.direct_damage || 0);
+                m.indirectDmg += indDmg;
+                m.hazardDmg += hazDmg;
+                m.otherIndirectDmg += otherInd;
+                m.takenDmg += Number(st.damage_taken || 0);
+                m.hitsTaken += Number(st.hits_taken || 0);
+                m.healedDmg += Number(st.damage_healed || 0);
+                m.survived += Number(st.survived || 0);
+                m.battleWon += Number(st.battle_won || 0);
+                m.turns += Number(st.active_turns || 0);
+            });
+
+            // 2b. Merge base form stats into Mega form stats per player if the player has a Mega form
+            Object.values(confData).forEach(cObj => {
+                Object.keys(cObj.monsByPlayer).forEach(player => {
+                    mergeBaseIntoMegaForPlayer(cObj.monsByPlayer[player]);
+                });
+            });
+
+            const confList = Object.values(confData).sort((a, b) => a.name.localeCompare(b.name));
+            if (confList.length === 0) {
+                container.innerHTML = '<div class="status-msg">No conference statistics available yet.</div>';
+                return;
+            }
+
+            const rankCls = (i) => (i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '');
+
+            const tvrWeights = [
+                { key: 'directKo', weight: 0.15 },
+                { key: 'directDmg', weight: 0.15 },
+                { key: 'battleWon', weight: 0.15 },
+                { key: 'survived', weight: 0.15 },
+                { key: 'healedDmg', weight: 0.05 },
+                { key: 'turns', weight: 0.10 },
+                { key: 'indirectKo', weight: 0.05 },
+                { key: 'indirectDmg', weight: 0.05 },
+                { key: 'brought', weight: 0.15 }
+            ];
+
+            container.innerHTML = confList.map((c) => {
+                const playerTotalsMap = {};
+
+                c.players.forEach(p => {
+                    playerTotalsMap[p] = {
+                        player: p,
+                        totalDmg: 0,
+                        hazardDmg: 0,
+                        turns: 0,
+                        battles: 0,
+                        w: (playerWL[p] && playerWL[p].w) || 0,
+                        l: (playerWL[p] && playerWL[p].l) || 0
+                    };
+                });
+
+                // Compute TVR and Team O/U per player roster after base-to-Mega merge
+                Object.entries(c.monsByPlayer).forEach(([player, pMonDict]) => {
+                    const pMons = Object.values(pMonDict);
+
+                    if (!playerTotalsMap[player]) {
+                        playerTotalsMap[player] = {
+                            player,
+                            totalDmg: 0,
+                            hazardDmg: 0,
+                            turns: 0,
+                            battles: 0,
+                            w: (playerWL[player] && playerWL[player].w) || 0,
+                            l: (playerWL[player] && playerWL[player].l) || 0
+                        };
+                    }
+
+                    pMons.forEach(m => {
+                        playerTotalsMap[player].totalDmg += m.totalDmg;
+                        playerTotalsMap[player].hazardDmg += m.hazardDmg;
+                        playerTotalsMap[player].turns += m.turns;
+                        playerTotalsMap[player].battles = Math.max(playerTotalsMap[player].battles, m.brought);
+                    });
+
+                    const totals = {};
+                    tvrWeights.forEach(w => {
+                        totals[w.key] = pMons.reduce((sum, item) => sum + Number(item[w.key] || 0), 0);
+                    });
+
+                    const activeWeightSum = tvrWeights.reduce(
+                        (sum, item) => sum + (totals[item.key] > 0 ? item.weight : 0),
+                        0
+                    ) || 1;
+
+                    pMons.forEach(m => {
+                        let weightedShare = 0;
+                        tvrWeights.forEach(item => {
+                            if (totals[item.key] > 0) {
+                                weightedShare += (item.weight / activeWeightSum) * (Number(m[item.key] || 0) / totals[item.key]);
+                            }
+                        });
+                        m.tvr = weightedShare * 100;
+                        const cost = typeof getDraftCost === 'function' ? getDraftCost(m.species, rawDraftCosts) : 0;
+                        m.pvr = totalSeasonBudget > 0 ? (cost / totalSeasonBudget) * 100 : 0;
+                        m.teamOu = m.pvr > 0 ? m.tvr / m.pvr : 0;
+                    });
+                });
+
+                const mons = Object.values(c.monsByPlayer).flatMap(dict => Object.values(dict));
+
+                const playerRows = Object.values(playerTotalsMap).map(pt => ({
+                    ...pt,
+                    avgHazard: pt.battles > 0 ? pt.hazardDmg / pt.battles : 0,
+                    avgTurns: pt.battles > 0 ? pt.turns / pt.battles : 0
+                }));
+
+                const confTotalHazard = playerRows.reduce((s, r) => s + r.hazardDmg, 0) || 1;
+
+                const filteredMons = playerFilter
+                    ? mons.filter(m => m.player.toLowerCase().includes(playerFilter))
+                    : mons;
+
+                const filteredPlayerRows = playerFilter
+                    ? playerRows.filter(r => r.player.toLowerCase().includes(playerFilter))
+                    : playerRows;
+
+                // Top 5 Leaderboards
+                const topOffensive = [...filteredMons]
+                    .sort((a, b) => (b.directKo + b.indirectKo) - (a.directKo + a.indirectKo) || b.totalDmg - a.totalDmg)
+                    .slice(0, 5);
+
+                const topDefensive = [...filteredMons]
+                    .sort((a, b) => b.takenDmg - a.takenDmg)
+                    .slice(0, 5);
+
+                const topDirectDamage = [...filteredMons]
+                    .sort((a, b) => b.directDmg - a.directDmg || b.directKo - a.directKo)
+                    .slice(0, 5);
+
+                const topTankiest = [...filteredMons]
+                    .sort((a, b) => (b.takenDmg + b.healedDmg) - (a.takenDmg + a.healedDmg) || b.survived - a.survived)
+                    .slice(0, 5);
+
+                const topHazardMons = [...filteredMons]
+                    .sort((a, b) => b.hazardDmg - a.hazardDmg)
+                    .slice(0, 5);
+
+                const topIndirectMons = [...filteredMons]
+                    .sort((a, b) => b.indirectDmg - a.indirectDmg)
+                    .slice(0, 5);
+
+                const topTeamOuMons = [...filteredMons]
+                    .filter(m => (m.pvr || 0) > 0)
+                    .sort((a, b) => (b.teamOu || 0) - (a.teamOu || 0) || (b.tvr || 0) - (a.tvr || 0))
+                    .slice(0, 5);
+
+                const hazardStandings = [...filteredPlayerRows].sort((a, b) => b.hazardDmg - a.hazardDmg);
+                const turnStandings = [...filteredPlayerRows].sort((a, b) => b.turns - a.turns);
+
+                const highestAvgTurn = [...filteredPlayerRows].sort((a, b) => b.avgTurns - a.avgTurns)[0];
+                const lowestAvgTurn = [...filteredPlayerRows].filter(r => r.battles > 0).sort((a, b) => a.avgTurns - b.avgTurns)[0];
+
+                const mostBrought = [...filteredMons].sort((a, b) => b.brought - a.brought)[0];
+                const leastBrought = [...filteredMons].filter(m => m.brought > 0).sort((a, b) => a.brought - b.brought)[0];
+                const oneTimeCount = filteredMons.filter(m => m.brought === 1).length;
+
+                return `
+                    <div class="conf-panel">
+                        <div class="conf-header-row">
+                            <div class="conf-banner">--- ${c.name} ---</div>
+                            <table class="conf-records-table">
+                                <tr>
+                                    <td style="font-weight:700; width:64px;">Longest:</td>
+                                    <td style="width:56px; text-align:right;">${c.longestGame ? `${c.longestGame.turns} Turns` : '-'}</td>
+                                    <td>${c.longestGame ? `${c.longestGame.label}${c.longestGame.replayUrl ? ` &mdash; <a href="${c.longestGame.replayUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-weight:600; text-decoration:none;">Replay</a>` : ''}` : ''}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight:700;">Shortest:</td>
+                                    <td style="text-align:right;">${c.shortestGame ? `${c.shortestGame.turns} Turns` : '-'}</td>
+                                    <td>${c.shortestGame ? `${c.shortestGame.label}${c.shortestGame.replayUrl ? ` &mdash; <a href="${c.shortestGame.replayUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-weight:600; text-decoration:none;">Replay</a>` : ''}` : ''}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div class="conf-two-col">
+                            <div>
+                                <div class="conf-section-title">Offensive Pokémon</div>
+                                <table class="conf-mini-table">
+                                    <thead><tr><th></th><th>Player</th><th>Pokémon</th><th style="text-align:right;">KOs</th><th style="text-align:right;">Damage</th></tr></thead>
+                                    <tbody>
+                                        ${topOffensive.map((m, i) => `
+                                            <tr class="${rankCls(i)}">
+                                                <td>${i + 1}</td><td>${m.player}</td><td>${m.species}</td>
+                                                <td style="text-align:right;">${m.directKo + m.indirectKo}</td>
+                                                <td style="text-align:right;">${m.totalDmg}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <div class="conf-section-title">Defensive Pokémon</div>
+                                <table class="conf-mini-table">
+                                    <thead><tr><th></th><th>Player</th><th>Pokémon</th><th style="text-align:right;">Surv</th><th style="text-align:right;">Hits</th><th style="text-align:right;">Taken</th><th style="text-align:right;">Healed</th></tr></thead>
+                                    <tbody>
+                                        ${topDefensive.map((m, i) => `
+                                            <tr class="${rankCls(i)}">
+                                                <td>${i + 1}</td><td>${m.player}</td><td>${m.species}</td>
+                                                <td style="text-align:right;">${m.survived}</td>
+                                                <td style="text-align:right;">${m.hitsTaken}</td>
+                                                <td style="text-align:right;">${m.takenDmg}</td>
+                                                <td style="text-align:right;">${m.healedDmg}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="conf-two-col">
+                            <div>
+                                <div class="conf-section-title">Direct Damage Leaders</div>
+                                <table class="conf-mini-table">
+                                    <thead><tr><th></th><th>Player</th><th>Pokémon</th><th style="text-align:right;">Direct Dmg</th><th style="text-align:right;">Avg/Battle</th><th style="text-align:right;">Dir KOs</th></tr></thead>
+                                    <tbody>
+                                        ${topDirectDamage.map((m, i) => {
+                                            const avgDir = m.brought > 0 ? (m.directDmg / m.brought).toFixed(1) : '0.0';
+                                            return `
+                                                <tr class="${rankCls(i)}">
+                                                    <td>${i + 1}</td><td>${m.player}</td><td>${m.species}</td>
+                                                    <td style="text-align:right;">${m.directDmg}</td>
+                                                    <td style="text-align:right;">${avgDir}</td>
+                                                    <td style="text-align:right;">${m.directKo}</td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <div class="conf-section-title">Tankiest Pokémon</div>
+                                <table class="conf-mini-table">
+                                    <thead><tr><th></th><th>Player</th><th>Pokémon</th><th style="text-align:right;">Taken</th><th style="text-align:right;">Healed</th><th style="text-align:right;">Surv</th></tr></thead>
+                                    <tbody>
+                                        ${topTankiest.map((m, i) => `
+                                            <tr class="${rankCls(i)}">
+                                                <td>${i + 1}</td><td>${m.player}</td><td>${m.species}</td>
+                                                <td style="text-align:right;">${m.takenDmg}</td>
+                                                <td style="text-align:right;">${m.healedDmg}</td>
+                                                <td style="text-align:right;">${m.survived}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="conf-two-col">
+                            <div>
+                                <div class="conf-section-title">Most Hazard Damage</div>
+                                <table class="conf-mini-table">
+                                    <thead><tr><th></th><th>Player</th><th>Pokémon</th><th style="text-align:right;">Damage</th><th style="text-align:right;">Team Ratio</th></tr></thead>
+                                    <tbody>
+                                        ${topHazardMons.map((m, i) => {
+                                            const pTot = (playerTotalsMap[m.player] && playerTotalsMap[m.player].totalDmg) || 1;
+                                            const ratio = Math.round((m.totalDmg / pTot) * 100);
+                                            return `
+                                                <tr class="${rankCls(i)}">
+                                                    <td>${i + 1}</td><td>${m.player}</td><td>${m.species}</td>
+                                                    <td style="text-align:right;">${m.hazardDmg}</td>
+                                                    <td style="text-align:right;">${ratio}%</td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <div class="conf-section-title">Best Indirect Damaging Pokémon</div>
+                                <table class="conf-mini-table">
+                                    <thead><tr><th></th><th>Player</th><th>Pokémon</th><th style="text-align:right;">KOs</th><th style="text-align:right;">Total</th><th style="text-align:right;">Hazard</th><th style="text-align:right;">Other</th></tr></thead>
+                                    <tbody>
+                                        ${topIndirectMons.map((m, i) => `
+                                            <tr class="${rankCls(i)}">
+                                                <td>${i + 1}</td><td>${m.player}</td><td>${m.species}</td>
+                                                <td style="text-align:right;">${m.indirectKo}</td>
+                                                <td style="text-align:right;">${m.indirectDmg}</td>
+                                                <td style="text-align:right;">${m.hazardDmg}</td>
+                                                <td style="text-align:right;">${m.otherIndirectDmg}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="conf-bottom-grid">
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <div>
+                                    <div class="conf-section-title">Hazard Damage</div>
+                                    <table class="conf-mini-table">
+                                        <thead><tr><th></th><th>Player</th><th style="text-align:right;">Total</th><th style="text-align:right;">Average</th><th style="text-align:center;">W - L</th><th style="text-align:right;">% Total Damage</th></tr></thead>
+                                        <tbody>
+                                            ${hazardStandings.map((r, i) => {
+                                                const pct = ((r.hazardDmg / confTotalHazard) * 100).toFixed(2);
+                                                return `
+                                                    <tr class="${rankCls(i)}">
+                                                        <td>${i + 1}</td><td>${r.player}</td>
+                                                        <td style="text-align:right;">${r.hazardDmg}</td>
+                                                        <td style="text-align:right;">${r.avgHazard.toFixed(2)}</td>
+                                                        <td style="text-align:center;">${r.w} - ${r.l}</td>
+                                                        <td style="text-align:right;">${pct}%</td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div>
+                                    <div class="conf-section-title">Best Team Value (Team O/U)</div>
+                                    <table class="conf-mini-table">
+                                        <thead>
+                                            <tr>
+                                                <th></th>
+                                                <th>Player</th>
+                                                <th>Pokémon</th>
+                                                <th style="text-align:right;">Team O/U</th>
+                                                <th style="text-align:right;">Team %</th>
+                                                <th style="text-align:right;">Draft %</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${topTeamOuMons.map((m, i) => `
+                                                <tr class="${rankCls(i)}">
+                                                    <td>${i + 1}</td>
+                                                    <td>${m.player}</td>
+                                                    <td>${m.species}</td>
+                                                    <td style="text-align:right;">${(m.teamOu || 0).toFixed(2)}x</td>
+                                                    <td style="text-align:right;">${(m.tvr || 0).toFixed(1)}%</td>
+                                                    <td style="text-align:right;">${(m.pvr || 0).toFixed(1)}%</td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <div>
+                                    <div class="conf-section-title">Game Turn Totals</div>
+                                    <table class="conf-mini-table">
+                                        <thead><tr><th></th><th>Player</th><th style="text-align:right;">Turns</th><th style="text-align:right;">Average</th><th style="text-align:right;">Battles</th></tr></thead>
+                                        <tbody>
+                                            ${turnStandings.map((r, i) => `
+                                                <tr class="${rankCls(i)}">
+                                                    <td>${i + 1}</td><td>${r.player}</td>
+                                                    <td style="text-align:right;">${r.turns}</td>
+                                                    <td style="text-align:right;">${Math.round(r.avgTurns)}</td>
+                                                    <td style="text-align:right;">${r.battles}</td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <table class="conf-mini-table">
+                                    <thead><tr><th colspan="2" style="text-align:left;">Highest Average Turns</th><th style="text-align:right;">Average</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>${highestAvgTurn ? highestAvgTurn.player : '-'}</td><td>${highestAvgTurn ? highestAvgTurn.turns : 0}</td><td style="text-align:right;">${highestAvgTurn ? Math.round(highestAvgTurn.avgTurns) : 0}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <table class="conf-mini-table">
+                                    <thead><tr><th colspan="2" style="text-align:left;">Lowest Average Turns</th><th style="text-align:right;">Average</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>${lowestAvgTurn ? lowestAvgTurn.player : '-'}</td><td>${lowestAvgTurn ? lowestAvgTurn.turns : 0}</td><td style="text-align:right;">${lowestAvgTurn ? Math.round(lowestAvgTurn.avgTurns) : 0}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <table class="conf-mini-table">
+                                    <thead><tr><th>Most Brought Pokémon</th><th style="text-align:right;">Brought</th><th style="text-align:right;">1 time</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>${mostBrought ? `${mostBrought.player} (${mostBrought.species})` : '-'}</td><td style="text-align:right;">${mostBrought ? mostBrought.brought : 0}</td><td style="text-align:right;">${oneTimeCount}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <table class="conf-mini-table">
+                                    <thead><tr><th>Least Brought Pokémon</th><th style="text-align:right;">Brought</th><th style="text-align:right;">1 time</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>${leastBrought ? `${leastBrought.player} (${leastBrought.species})` : '-'}</td><td style="text-align:right;">${leastBrought ? leastBrought.brought : 0}</td><td style="text-align:right;">${oneTimeCount}</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchTab(tabId, btnEl) {
             document.querySelectorAll('.header-tab-button').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-            event.target.classList.add('active');
+            if (btnEl) {
+                btnEl.classList.add('active');
+            } else if (window.event && window.event.target) {
+                window.event.target.classList.add('active');
+            }
             document.getElementById(tabId).classList.add('active');
+
+            if (tabId === 'conference') {
+                renderConferenceStats();
+            }
         }
     </script>
 </body>
