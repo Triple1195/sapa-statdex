@@ -2730,6 +2730,64 @@
             renderPokemonStats();
         }
 
+        function addTopTenPokemon() {
+            const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
+            if (!allSpecies || allSpecies.length === 0) return;
+
+            const speciesTotals = {};
+            const speciesEntriesMap = {};
+            allSpecies.forEach(sp => {
+                speciesTotals[sp] = { games: 0, players: new Set() };
+                speciesEntriesMap[sp] = [];
+            });
+
+            confNames.forEach(conf => {
+                const byPlayer = confPlayerSpeciesMap[conf] || {};
+                Object.entries(byPlayer).forEach(([player, pDict]) => {
+                    if (pDict) {
+                        Object.entries(pDict).forEach(([sp, entry]) => {
+                            if (!speciesTotals[sp]) speciesTotals[sp] = { games: 0, players: new Set() };
+                            if (!speciesEntriesMap[sp]) speciesEntriesMap[sp] = [];
+                            speciesTotals[sp].games += Number(entry.timesBrought || 0);
+                            speciesTotals[sp].players.add(player);
+                            speciesEntriesMap[sp].push(entry);
+                        });
+                    }
+                });
+            });
+
+            const speciesMvpScores = {};
+            Object.keys(speciesTotals).forEach(sp => {
+                const spSummary = summarizeStatsEntries(speciesEntriesMap[sp] || []);
+                speciesMvpScores[sp] = Number(spSummary.mvpScore || 0);
+            });
+
+            const topTen = [...allSpecies]
+                .sort((a, b) => {
+                    const mvpA = Number(speciesMvpScores[a] || 0);
+                    const mvpB = Number(speciesMvpScores[b] || 0);
+                    if (mvpB !== mvpA) return mvpB - mvpA;
+                    const gpA = Number(speciesTotals[a]?.games || 0);
+                    const gpB = Number(speciesTotals[b]?.games || 0);
+                    if (gpB !== gpA) return gpB - gpA;
+                    return a.localeCompare(b);
+                })
+                .slice(0, 10);
+
+            topTen.forEach(sp => {
+                if (!selectedPokemonList.some(s => s.toLowerCase() === sp.toLowerCase())) {
+                    selectedPokemonList.push(sp);
+                }
+            });
+
+            const inputEl = document.getElementById('pstatsSearchInput');
+            const dropdownEl = document.getElementById('pstatsDropdown');
+            if (inputEl) inputEl.value = '';
+            if (dropdownEl) dropdownEl.classList.remove('open');
+            pstatsDropdownHighlightIdx = -1;
+            renderPokemonStats();
+        }
+
         function removeSelectedPokemon(species) {
             selectedPokemonList = selectedPokemonList.filter(s => s !== species);
             renderPokemonStats();
@@ -2777,7 +2835,7 @@
                 const mvpVal = Number(speciesMvpScores[sp] || 0);
                 const hlCls = idx === pstatsDropdownHighlightIdx ? 'highlighted' : '';
                 return `
-                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "'")}')">
+                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "\'")}')">
                         <span class="pstats-dropdown-left">${spriteHtml}<span>${sp}</span></span>
                         <span class="pstats-dropdown-meta">MVP ${mvpVal.toFixed(1)} &middot; ${info.games} GP &middot; ${info.playersCount} ${info.playersCount === 1 ? 'Player' : 'Players'}</span>
                     </div>
@@ -2918,7 +2976,7 @@
                     <span class="pstats-chip">
                         ${spriteHtml}
                         <span>${sp}</span>
-                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "'")}')">&times;</button>
+                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "\'")}')">&times;</button>
                     </span>
                 `;
             }).join('');
@@ -2941,17 +2999,18 @@
                             />
                             <div id="pstatsDropdown" class="pstats-dropdown"></div>
                         </div>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopTenPokemon()">Top 10</button>
                         ${selectedPokemonList.length > 0 ? `<button type="button" class="pstats-btn-sm" onclick="clearSelectedPokemon()">Clear All (${selectedPokemonList.length})</button>` : ''}
                     </div>
                     <div class="pstats-chips-row">
                         <span style="font-size:11.5px; color:#5f6368; font-weight:600;">Active Pokémon:</span>
-                        ${chipsHtml || '<span style="font-size:11.5px; color:#5f6368; font-style:italic;">None selected — type above to add Pokémon</span>'}
+                        ${chipsHtml || '<span style="font-size:11.5px; color:#5f6368; font-style:italic;">None selected — type above or click Top 10 to add Pokémon</span>'}
                     </div>
                 </div>
             `;
 
             if (selectedPokemonList.length === 0) {
-                container.innerHTML = toolbarHtml + '<div class="status-msg">No Pokémon selected — search above to view Pokémon stats.</div>';
+                container.innerHTML = toolbarHtml + '<div class="status-msg">No Pokémon selected — search above or click Top 10 to view Pokémon stats.</div>';
                 return;
             }
 
