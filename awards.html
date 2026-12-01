@@ -1,11 +1,4 @@
-with open('index.html', 'r') as f:
-    base_html = f.read()
-
-# Extract head styles and body/script parts or construct clean standalone awards.html
-# Let's inspect what helper.js and config.js expect so awards.html uses the exact same Turso connection,
-# player_aliases comma/normalized loading, and base-to-Mega merging.
-
-awards_html = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -774,9 +767,3 @@ awards_html = """<!DOCTYPE html>
     </script>
 </body>
 </html>
-"""
-
-with open('awards.html', 'w') as f:
-    f.write(awards_html)
-
-print("Successfully generated awards.html")
