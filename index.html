@@ -2514,55 +2514,130 @@
         }
 
         function buildSeasonPokemonRecords() {
-    const weekFilter = document.getElementById('weekSelect')?.value || 'all';
-    const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+            const weekFilter = document.getElementById('weekSelect')?.value || 'all';
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
 
-    const validGameIds = new Set();
-    const gameToConf = {};
-    const playerToConf = {};
-    const confSet = new Set();
+            const validGameIds = new Set();
+            const gameToConf = {};
+            const playerToConf = {};
+            const confSet = new Set();
 
-    rawMatches.forEach(m => {
-        const matchWeek = String(m.week || '');
-        const weekOk = (weekFilter === 'all' || matchWeek === weekFilter);
-        const conf = m.conference ? String(m.conference).trim() : 'Main';
+            rawMatches.forEach(m => {
+                const matchWeek = String(m.week || '');
+                const weekOk = (weekFilter === 'all' || matchWeek === weekFilter);
+                const conf = m.conference ? String(m.conference).trim() : 'Main';
 
-        if (m.player_1) playerToConf[getDisplayName(m.player_1)] = conf;
-        if (m.player_2) playerToConf[getDisplayName(m.player_2)] = conf;
+                if (m.player_1) playerToConf[getDisplayName(m.player_1)] = conf;
+                if (m.player_2) playerToConf[getDisplayName(m.player_2)] = conf;
 
-        if (weekOk) {
-            confSet.add(conf);
-            if (m.game_id) {
-                validGameIds.add(String(m.game_id));
-                gameToConf[String(m.game_id)] = conf;
-            }
+                if (weekOk) {
+                    confSet.add(conf);
+                    if (m.game_id) {
+                        validGameIds.add(String(m.game_id));
+                        gameToConf[String(m.game_id)] = conf;
+                    }
+                }
+            });
+
+            const confPlayerSpeciesMap = {};
+
+            rawStats.forEach(st => {
+                if (!st.pokemon) return;
+                if (weekFilter !== 'all' && !validGameIds.has(String(st.game_id))) return;
+
+                const player = getDisplayName(st.player);
+                if (playerFilter && !player.toLowerCase().includes(playerFilter)) return;
+
+                const conf = gameToConf[String(st.game_id)] || playerToConf[player] || 'Main';
+                confSet.add(conf);
+
+                if (!confPlayerSpeciesMap[conf]) confPlayerSpeciesMap[conf] = {};
+                if (!confPlayerSpeciesMap[conf][player]) confPlayerSpeciesMap[conf][player] = {};
+
+                const pDict = confPlayerSpeciesMap[conf][player];
+                const sp = st.pokemon;
+
+                if (!pDict[sp]) {
+                    pDict[sp] = {
+                        player,
+                        conference: conf,
+                        species: sp,
+                        nicknamesSet: new Set(),
+                        timesBrought: 0,
+                        battlesWon: 0,
+                        survived: 0,
+                        fainted: 0,
+                        directKos: 0,
+                        indirectKos: 0,
+                        selfKos: 0,
+                        directDamage: 0,
+                        indirectDamage: 0,
+                        nonHazardIndirectDamage: 0,
+                        hazardDamage: 0,
+                        totalDamage: 0,
+                        damageTaken: 0,
+                        hitsTaken: 0,
+                        damageHealed: 0,
+                        activeTurns: 0
+                    };
+                }
+
+                const entry = pDict[sp];
+                const dirDmg = Number(st.direct_damage || 0);
+                const indDmg = Number(st.indirect_damage || 0);
+                const hasExplicitHazard =
+                    st.hazard_damage !== undefined &&
+                    st.hazard_damage !== null &&
+                    String(st.hazard_damage).trim() !== '';
+                const hazDmg = hasExplicitHazard ? Number(st.hazard_damage || 0) : 0;
+                const nonHazIndDmg = hasExplicitHazard ? Math.max(0, indDmg - hazDmg) : indDmg;
+                const rawTotalDmg = (st.total_damage !== undefined && st.total_damage !== null && String(st.total_damage).trim() !== '')
+                    ? Number(st.total_damage || 0)
+                    : (dirDmg + indDmg);
+
+                if (st.nickname && st.nickname.trim() !== '' && st.nickname.trim() !== sp) {
+                    entry.nicknamesSet.add(st.nickname.trim());
+                }
+                entry.timesBrought += 1;
+                entry.battlesWon += Number(st.battle_won || 0);
+                entry.survived += Number(st.survived || 0);
+                entry.fainted += Number(st.fainted || (Number(st.survived || 0) === 0 ? 1 : 0));
+                entry.directKos += Number(st.direct_kos || 0);
+                entry.indirectKos += Number(st.indirect_kos || 0);
+                entry.selfKos += Number(st.self_kos || 0);
+                entry.directDamage += dirDmg;
+                entry.indirectDamage += indDmg;
+                entry.nonHazardIndirectDamage += nonHazIndDmg;
+                entry.hazardDamage += hazDmg;
+                entry.totalDamage += rawTotalDmg;
+                entry.damageTaken += Number(st.damage_taken || 0);
+                entry.hitsTaken += Number(st.hits_taken || 0);
+                entry.damageHealed += Number(st.damage_healed || 0);
+                entry.activeTurns += Number(st.active_turns || 0);
+            });
+
+            Object.keys(confPlayerSpeciesMap).forEach(conf => {
+                Object.keys(confPlayerSpeciesMap[conf]).forEach(player => {
+                    mergeBaseIntoMegaForPlayer(confPlayerSpeciesMap[conf][player]);
+                });
+            });
+
+            const allSpeciesSet = new Set();
+            Object.values(confPlayerSpeciesMap).forEach(byPlayer => {
+                Object.values(byPlayer).forEach(pDict => {
+                    Object.keys(pDict).forEach(sp => allSpeciesSet.add(sp));
+                });
+            });
+
+            return {
+                confNames: Array.from(confSet).sort((a, b) => a.localeCompare(b)),
+                confPlayerSpeciesMap,
+                allSpecies: Array.from(allSpeciesSet).sort((a, b) => a.localeCompare(b))
+            };
         }
-    });
 
-    const confPlayerSpeciesMap = {};
-
-    rawStats.forEach(st => {
-        if (!st.pokemon) return;
-        if (weekFilter !== 'all' && !validGameIds.has(String(st.game_id))) return;
-
-        const player = getDisplayName(st.player);
-        if (playerFilter && !player.toLowerCase().includes(playerFilter)) return;
-
-        const conf = gameToConf[String(st.game_id)] || playerToConf[player] || 'Main';
-        confSet.add(conf);
-
-        if (!confPlayerSpeciesMap[conf]) confPlayerSpeciesMap[conf] = {};
-        if (!confPlayerSpeciesMap[conf][player]) confPlayerSpeciesMap[conf][player] = {};
-
-        const pDict = confPlayerSpeciesMap[conf][player];
-        const sp = st.pokemon;
-
-        if (!pDict[sp]) {
-            pDict[sp] = {
-                player,
-                conference: conf,
-                species: sp,
-                nicknamesSet: new Set(),
+        function summarizeStatsEntries(entries) {
+            const summary = {
                 timesBrought: 0,
                 battlesWon: 0,
                 survived: 0,
@@ -2578,124 +2653,49 @@
                 damageTaken: 0,
                 hitsTaken: 0,
                 damageHealed: 0,
-                activeTurns: 0
+                activeTurns: 0,
+                nicknamesSet: new Set()
             };
+
+            entries.forEach(e => {
+                summary.timesBrought += Number(e.timesBrought || 0);
+                summary.battlesWon += Number(e.battlesWon || 0);
+                summary.survived += Number(e.survived || 0);
+                summary.fainted += Number(e.fainted || 0);
+                summary.directKos += Number(e.directKos || 0);
+                summary.indirectKos += Number(e.indirectKos || 0);
+                summary.selfKos += Number(e.selfKos || 0);
+                summary.directDamage += Number(e.directDamage || 0);
+                summary.indirectDamage += Number(e.indirectDamage || 0);
+                summary.nonHazardIndirectDamage += Number(e.nonHazardIndirectDamage || 0);
+                summary.hazardDamage += Number(e.hazardDamage || 0);
+                summary.totalDamage += Number(e.totalDamage || 0);
+                summary.damageTaken += Number(e.damageTaken || 0);
+                summary.hitsTaken += Number(e.hitsTaken || 0);
+                summary.damageHealed += Number(e.damageHealed || 0);
+                summary.activeTurns += Number(e.activeTurns || 0);
+                if (e.nicknamesSet) {
+                    e.nicknamesSet.forEach(n => summary.nicknamesSet.add(n));
+                }
+            });
+
+            const gp = Math.max(1, summary.timesBrought);
+            summary.winPct = summary.timesBrought > 0 ? ((summary.battlesWon / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
+            summary.survPct = summary.timesBrought > 0 ? ((summary.survived / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
+            summary.totalKos = summary.directKos + summary.indirectKos;
+            summary.avgDirKos = (summary.directKos / gp).toFixed(2);
+            summary.avgIndKos = (summary.indirectKos / gp).toFixed(2);
+            summary.avgDirDmg = (summary.directDamage / gp).toFixed(1);
+            summary.avgIndDmg = (summary.nonHazardIndirectDamage / gp).toFixed(1);
+            summary.avgHazDmg = (summary.hazardDamage / gp).toFixed(1);
+            summary.avgTotDmg = (summary.totalDamage / gp).toFixed(1);
+            summary.avgTaken = (summary.damageTaken / gp).toFixed(1);
+            summary.avgHits = (summary.hitsTaken / gp).toFixed(1);
+            summary.avgHealed = (summary.damageHealed / gp).toFixed(1);
+            summary.avgTurns = (summary.activeTurns / gp).toFixed(1);
+
+            return summary;
         }
-
-        const entry = pDict[sp];
-        const dirDmg = Number(st.direct_damage || 0);
-        const indDmg = Number(st.indirect_damage || 0);
-        const hasExplicitHazard =
-            st.hazard_damage !== undefined &&
-            st.hazard_damage !== null &&
-            String(st.hazard_damage).trim() !== '';
-        const hazDmg = hasExplicitHazard ? Number(st.hazard_damage || 0) : 0;
-        const nonHazIndDmg = hasExplicitHazard ? Math.max(0, indDmg - hazDmg) : indDmg;
-        const rawTotalDmg = (st.total_damage !== undefined && st.total_damage !== null && String(st.total_damage).trim() !== '')
-            ? Number(st.total_damage || 0)
-            : (dirDmg + indDmg);
-
-        if (st.nickname && st.nickname.trim() !== '' && st.nickname.trim() !== sp) {
-            entry.nicknamesSet.add(st.nickname.trim());
-        }
-        entry.timesBrought += 1;
-        entry.battlesWon += Number(st.battle_won || 0);
-        entry.survived += Number(st.survived || 0);
-        entry.fainted += Number(st.fainted || (Number(st.survived || 0) === 0 ? 1 : 0));
-        entry.directKos += Number(st.direct_kos || 0);
-        entry.indirectKos += Number(st.indirect_kos || 0);
-        entry.selfKos += Number(st.self_kos || 0);
-        entry.directDamage += dirDmg;
-        entry.indirectDamage += indDmg;
-        entry.nonHazardIndirectDamage += nonHazIndDmg;
-        entry.hazardDamage += hazDmg;
-        entry.totalDamage += rawTotalDmg;
-        entry.damageTaken += Number(st.damage_taken || 0);
-        entry.hitsTaken += Number(st.hits_taken || 0);
-        entry.damageHealed += Number(st.damage_healed || 0);
-        entry.activeTurns += Number(st.active_turns || 0);
-    });
-
-    Object.keys(confPlayerSpeciesMap).forEach(conf => {
-        Object.keys(confPlayerSpeciesMap[conf]).forEach(player => {
-            mergeBaseIntoMegaForPlayer(confPlayerSpeciesMap[conf][player]);
-        });
-    });
-
-    const allSpeciesSet = new Set();
-    Object.values(confPlayerSpeciesMap).forEach(byPlayer => {
-        Object.values(byPlayer).forEach(pDict => {
-            Object.keys(pDict).forEach(sp => allSpeciesSet.add(sp));
-        });
-    });
-
-    return {
-        confNames: Array.from(confSet).sort((a, b) => a.localeCompare(b)),
-        confPlayerSpeciesMap,
-        allSpecies: Array.from(allSpeciesSet).sort((a, b) => a.localeCompare(b))
-    };
-}
-
-function summarizeStatsEntries(entries) {
-    const summary = {
-        timesBrought: 0,
-        battlesWon: 0,
-        survived: 0,
-        fainted: 0,
-        directKos: 0,
-        indirectKos: 0,
-        selfKos: 0,
-        directDamage: 0,
-        indirectDamage: 0,
-        nonHazardIndirectDamage: 0,
-        hazardDamage: 0,
-        totalDamage: 0,
-        damageTaken: 0,
-        hitsTaken: 0,
-        damageHealed: 0,
-        activeTurns: 0,
-        nicknamesSet: new Set()
-    };
-
-    entries.forEach(e => {
-        summary.timesBrought += Number(e.timesBrought || 0);
-        summary.battlesWon += Number(e.battlesWon || 0);
-        summary.survived += Number(e.survived || 0);
-        summary.fainted += Number(e.fainted || 0);
-        summary.directKos += Number(e.directKos || 0);
-        summary.indirectKos += Number(e.indirectKos || 0);
-        summary.selfKos += Number(e.selfKos || 0);
-        summary.directDamage += Number(e.directDamage || 0);
-        summary.indirectDamage += Number(e.indirectDamage || 0);
-        summary.nonHazardIndirectDamage += Number(e.nonHazardIndirectDamage || 0);
-        summary.hazardDamage += Number(e.hazardDamage || 0);
-        summary.totalDamage += Number(e.totalDamage || 0);
-        summary.damageTaken += Number(e.damageTaken || 0);
-        summary.hitsTaken += Number(e.hitsTaken || 0);
-        summary.damageHealed += Number(e.damageHealed || 0);
-        summary.activeTurns += Number(e.activeTurns || 0);
-        if (e.nicknamesSet) {
-            e.nicknamesSet.forEach(n => summary.nicknamesSet.add(n));
-        }
-    });
-
-    const gp = Math.max(1, summary.timesBrought);
-    summary.winPct = summary.timesBrought > 0 ? ((summary.battlesWon / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
-    summary.survPct = summary.timesBrought > 0 ? ((summary.survived / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
-    summary.totalKos = summary.directKos + summary.indirectKos;
-    summary.avgDirKos = (summary.directKos / gp).toFixed(2);
-    summary.avgIndKos = (summary.indirectKos / gp).toFixed(2);
-    summary.avgDirDmg = (summary.directDamage / gp).toFixed(1);
-    summary.avgIndDmg = (summary.nonHazardIndirectDamage / gp).toFixed(1);
-    summary.avgHazDmg = (summary.hazardDamage / gp).toFixed(1);
-    summary.avgTotDmg = (summary.totalDamage / gp).toFixed(1);
-    summary.avgTaken = (summary.damageTaken / gp).toFixed(1);
-    summary.avgHits = (summary.hitsTaken / gp).toFixed(1);
-    summary.avgHealed = (summary.damageHealed / gp).toFixed(1);
-    summary.avgTurns = (summary.activeTurns / gp).toFixed(1);
-
-    return summary;
-}
 
         function addSelectedPokemon(species) {
             if (!species) return;
@@ -2748,7 +2748,7 @@ function summarizeStatsEntries(entries) {
                 const info = speciesTotals[sp] || { games: 0, playersCount: 0 };
                 const hlCls = idx === pstatsDropdownHighlightIdx ? 'highlighted' : '';
                 return `
-                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "\\'")}')">
+                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "\'")}')">
                         <span class="pstats-dropdown-left">${spriteHtml}<span>${sp}</span></span>
                         <span class="pstats-dropdown-meta">${info.games} GP &middot; ${info.playersCount} ${info.playersCount === 1 ? 'Player' : 'Players'}</span>
                     </div>
@@ -2796,67 +2796,9 @@ function summarizeStatsEntries(entries) {
             });
         }
 
-        function summarizeStatsEntries(entries) {
-            const summary = {
-                timesBrought: 0,
-                battlesWon: 0,
-                survived: 0,
-                fainted: 0,
-                directKos: 0,
-                indirectKos: 0,
-                selfKos: 0,
-                directDamage: 0,
-                indirectDamage: 0,
-                hazardDamage: 0,
-                totalDamage: 0,
-                damageTaken: 0,
-                hitsTaken: 0,
-                damageHealed: 0,
-                activeTurns: 0,
-                nicknamesSet: new Set()
-            };
-
-            entries.forEach(e => {
-                summary.timesBrought += Number(e.timesBrought || 0);
-                summary.battlesWon += Number(e.battlesWon || 0);
-                summary.survived += Number(e.survived || 0);
-                summary.fainted += Number(e.fainted || 0);
-                summary.directKos += Number(e.directKos || 0);
-                summary.indirectKos += Number(e.indirectKos || 0);
-                summary.selfKos += Number(e.selfKos || 0);
-                summary.directDamage += Number(e.directDamage || 0);
-                summary.indirectDamage += Number(e.indirectDamage || 0);
-                summary.hazardDamage += Number(e.hazardDamage || 0);
-                summary.totalDamage += Number(e.totalDamage || 0);
-                summary.damageTaken += Number(e.damageTaken || 0);
-                summary.hitsTaken += Number(e.hitsTaken || 0);
-                summary.damageHealed += Number(e.damageHealed || 0);
-                summary.activeTurns += Number(e.activeTurns || 0);
-                if (e.nicknamesSet) {
-                    e.nicknamesSet.forEach(n => summary.nicknamesSet.add(n));
-                }
-            });
-
-            const gp = Math.max(1, summary.timesBrought);
-            summary.winPct = summary.timesBrought > 0 ? ((summary.battlesWon / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
-            summary.survPct = summary.timesBrought > 0 ? ((summary.survived / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
-            summary.totalKos = summary.directKos + summary.indirectKos;
-            summary.avgDirKos = (summary.directKos / gp).toFixed(2);
-            summary.avgIndKos = (summary.indirectKos / gp).toFixed(2);
-            summary.avgDirDmg = (summary.directDamage / gp).toFixed(1);
-            summary.avgIndDmg = (summary.indirectDamage / gp).toFixed(1);
-            summary.avgTotDmg = (summary.totalDamage / gp).toFixed(1);
-            summary.avgTaken = (summary.damageTaken / gp).toFixed(1);
-            summary.avgHits = (summary.hitsTaken / gp).toFixed(1);
-            summary.avgHealed = (summary.damageHealed / gp).toFixed(1);
-            summary.avgTurns = (summary.activeTurns / gp).toFixed(1);
-
-            return summary;
-        }
-
         function renderPokemonStatsTableRows(rows, includeConfCol) {
             if (!rows || rows.length === 0) {
-                const colSpan = includeConfCol ? 15 : 14;
+                const colSpan = includeConfCol ? 16 : 15;
                 return `<tr><td colspan="${colSpan}" style="text-align:center; color:#5f6368; padding:10px;">No usage logged in this scope</td></tr>`;
             }
 
@@ -2877,10 +2819,10 @@ function summarizeStatsEntries(entries) {
                         <td class="pstats-num">${s.survived} (${s.survPct})</td>
                         <td class="pstats-bold-num">${s.directKos}</td>
                         <td class="pstats-num">${s.indirectKos}</td>
-                        <td class="pstats-num">${s.avgDirDmg}</td>
-                        <td class="pstats-num">${s.avgIndDmg}</td>
+                        <td class="pstats-num">${s.directDamage}</td>
+                        <td class="pstats-num">${s.nonHazardIndirectDamage}</td>
+                        <td class="pstats-num">${s.hazardDamage}</td>
                         <td class="pstats-bold-num">${s.totalDamage}</td>
-                            <td class="pstats-num">${s.hazardDamage}</td>
                         <td class="pstats-num">${s.damageTaken}</td>
                         <td class="pstats-num">${s.hitsTaken}</td>
                         <td class="pstats-num">${s.damageHealed}</td>
@@ -2930,7 +2872,7 @@ function summarizeStatsEntries(entries) {
                     <span class="pstats-chip">
                         ${spriteHtml}
                         <span>${sp}</span>
-                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "\\'")}')">&times;</button>
+                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "\'")}')">&times;</button>
                     </span>
                 `;
             }).join('');
@@ -3003,52 +2945,53 @@ function summarizeStatsEntries(entries) {
                         b.summary.totalDamage - a.summary.totalDamage ||
                         b.summary.totalKos - a.summary.totalKos
                     );
-const unifiedHeaders = `
-    <tr>
-        <th>Player / Scope</th>
-        <th>Conference</th>
-        <th class="pstats-num">GP</th>
-        <th class="pstats-num">W-L</th>
-        <th class="pstats-num">Win %</th>
-        <th class="pstats-num">Survived</th>
-        <th class="pstats-num">Dir KOs</th>
-        <th class="pstats-num">Ind KOs</th>
-        <th class="pstats-num">Total Direct Dmg</th>
-        <th class="pstats-num">Total Indirect Dmg (No Haz)</th>
-        <th class="pstats-num">Total Hazard Dmg</th>
-        <th class="pstats-num">Total All Dmg</th>
-        <th class="pstats-num">Dmg Taken</th>
-        <th class="pstats-num">Hits Taken</th>
-        <th class="pstats-num">Dmg Healed</th>
-        <th class="pstats-num">Avg Turns</th>
-    </tr>
-`;
 
-const renderStatCells = (label, confBadgesHtml, s, isCombinedTopRow = false, extraTitle = '') => {
-    const rowStyle = isCombinedTopRow
-        ? 'style="background-color:#e8f0fe; font-weight:700; border-bottom:2px solid #9ca3af;"'
-        : '';
-    return `
-        <tr ${rowStyle}>
-            <td style="font-weight:700;" ${extraTitle}>${label}</td>
-            <td>${confBadgesHtml}</td>
-            <td class="pstats-num">${s.timesBrought}</td>
-            <td class="pstats-bold-num">${s.battlesWon}-${Math.max(0, s.timesBrought - s.battlesWon)}</td>
-            <td class="pstats-num">${s.winPct}</td>
-            <td class="pstats-num">${s.survived} (${s.survPct})</td>
-            <td class="pstats-bold-num">${s.directKos}</td>
-            <td class="pstats-num">${s.indirectKos}</td>
-            <td class="pstats-num">${s.directDamage}</td>
-            <td class="pstats-num">${s.nonHazardIndirectDamage}</td>
-            <td class="pstats-num">${s.hazardDamage}</td>
-            <td class="pstats-bold-num">${s.totalDamage}</td>
-            <td class="pstats-num">${s.damageTaken}</td>
-            <td class="pstats-num">${s.hitsTaken}</td>
-            <td class="pstats-num">${s.damageHealed}</td>
-            <td class="pstats-num">${s.avgTurns}</td>
-        </tr>
-    `;
-};
+                const unifiedHeaders = `
+                    <tr>
+                        <th>Player / Scope</th>
+                        <th>Conference</th>
+                        <th class="pstats-num">GP</th>
+                        <th class="pstats-num">W-L</th>
+                        <th class="pstats-num">Win %</th>
+                        <th class="pstats-num">Survived</th>
+                        <th class="pstats-num">Dir KOs</th>
+                        <th class="pstats-num">Ind KOs</th>
+                        <th class="pstats-num">Total Direct Dmg</th>
+                        <th class="pstats-num">Total Indirect Dmg (No Haz)</th>
+                        <th class="pstats-num">Total Hazard Dmg</th>
+                        <th class="pstats-num">Total All Dmg</th>
+                        <th class="pstats-num">Dmg Taken</th>
+                        <th class="pstats-num">Hits Taken</th>
+                        <th class="pstats-num">Dmg Healed</th>
+                        <th class="pstats-num">Avg Turns</th>
+                    </tr>
+                `;
+
+                const renderStatCells = (label, confBadgesHtml, s, isCombinedTopRow = false, extraTitle = '') => {
+                    const rowStyle = isCombinedTopRow
+                        ? 'style="background-color:#e8f0fe; font-weight:700; border-bottom:2px solid #9ca3af;"'
+                        : '';
+                    return `
+                        <tr ${rowStyle}>
+                            <td style="font-weight:700;" ${extraTitle}>${label}</td>
+                            <td>${confBadgesHtml}</td>
+                            <td class="pstats-num">${s.timesBrought}</td>
+                            <td class="pstats-bold-num">${s.battlesWon}-${Math.max(0, s.timesBrought - s.battlesWon)}</td>
+                            <td class="pstats-num">${s.winPct}</td>
+                            <td class="pstats-num">${s.survived} (${s.survPct})</td>
+                            <td class="pstats-bold-num">${s.directKos}</td>
+                            <td class="pstats-num">${s.indirectKos}</td>
+                            <td class="pstats-num">${s.directDamage}</td>
+                            <td class="pstats-num">${s.nonHazardIndirectDamage}</td>
+                            <td class="pstats-num">${s.hazardDamage}</td>
+                            <td class="pstats-bold-num">${s.totalDamage}</td>
+                            <td class="pstats-num">${s.damageTaken}</td>
+                            <td class="pstats-num">${s.hitsTaken}</td>
+                            <td class="pstats-num">${s.damageHealed}</td>
+                            <td class="pstats-num">${s.avgTurns}</td>
+                        </tr>
+                    `;
+                };
 
                 const combinedTopRowHtml = renderStatCells(
                     `${species} (Combined Total)`,
