@@ -809,14 +809,15 @@
                 (nonHazardIndirectDmg / 140);
 
             // Because raw support numbers are generally smaller than Offense/Defense,
-            // boosting Support weight (1.45x) puts its contribution on a fairer scale
-            const weightedRoleSum = offRole + defRole + (supRole * 1.45);
+            // boosting Support weight (1.6x) puts its contribution on a fairer scale
+            const weightedRoleSum = offRole + defRole + (supRole * 1.6);
 
-            // Closeness / balance focuses primarily on Offense vs. Defense being close together
+            // Closeness / balance focuses primarily on Offense vs. Defense being close together,
+            // with a gentler range so huge raw stat leads (like Necrozma's 78.5 Def + 16.2 Sup) aren't overtaken by a tiny gap
             const maxOffDef = Math.max(offRole, defRole, 0.001);
             const minOffDef = Math.min(offRole, defRole);
             const offDefSpread = Math.max(0, Math.min(1, (maxOffDef - minOffDef) / maxOffDef));
-            const closenessMultiplier = 0.82 + (0.28 * (1 - offDefSpread)); // 0.82 (gap) to 1.10 (close Off & Def)
+            const closenessMultiplier = 0.90 + (0.14 * (1 - offDefSpread)); // 0.90 (gap) to 1.04 (close Off & Def)
 
             // Higher penalty for zero (or near-zero) support contribution
             let zeroSupportMultiplier = 1.0;
@@ -897,8 +898,8 @@
                             <tr>
                                 <th>All-Role Contribution</th>
                                 <td>
-                                    <div class="formula-expr">[(Off + Def + 1.45*Sup) * Off/Def Closeness + Win Bonus] * Zero-Sup Penalty (0.65x)</div>
-                                    <div class="formula-sub">Boosts Support weight (1.45x) to balance smaller support totals, keeps Off/Def closeness focus, and applies a stronger 0.65x zero-support penalty</div>
+                                    <div class="formula-expr">[(Off + Def + 1.6*Sup) * Off/Def Closeness (0.90x–1.04x) + Win Bonus] * Zero-Sup Penalty (0.65x)</div>
+                                    <div class="formula-sub">Boosts Support weight (1.6x), uses a gentler Off/Def closeness range so big overall/support totals still shine, and keeps the 0.65x zero-support penalty</div>
                                 </td>
                             </tr>
                         </tbody>
