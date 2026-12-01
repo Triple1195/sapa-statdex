@@ -401,6 +401,8 @@
 
         <div id="combinedMvpContainer" class="combined-mvp-wrapper"></div>
 
+        <div id="allRoleContainer" class="combined-mvp-wrapper"></div>
+
         <div id="awardsGrid" class="conferences-grid">
             <div class="status-msg">Loading award standings...</div>
         </div>
@@ -758,6 +760,64 @@
             });
         }
 
+        /* =========================================================
+           3. ALL-ROLE CONTRIBUTION (OFFENSE + DEFENSE + SUPPORT)
+           ========================================================= */
+        function computeRoleBreakdown(m, mode) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const brought = Math.max(1, Number(m.timesBrought || 0));
+            const directKos = Number(m.directKos || 0);
+            const indirectKos = Number(m.indirectKos || 0);
+            const directDmg = Number(m.directDamage || 0);
+            const indirectDmg = Number(m.indirectDamage || 0);
+            const hazardDmg = Number(m.hazardDamage || 0);
+            const totalDmg = Number(m.totalDamage || 0);
+            const survived = Number(m.survived || 0);
+            const hitsTaken = Number(m.hitsTaken || 0);
+            const dmgTaken = Number(m.damageTaken || 0);
+            const dmgHealed = Number(m.damageHealed || 0);
+            const wins = Number(m.battlesWon || 0);
+
+            const nonHazardIndirectDmg = Math.max(0, indirectDmg - hazardDmg);
+
+            if (mode === 'sheet') {
+                const offRole = directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
+                const defRole = survived + hitsTaken + ((dmgTaken + dmgHealed) / 100);
+                const supRole = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
+                const allRoleScore = offRole + defRole + supRole + (wins * 1.5);
+                return { offRole, defRole, supRole, allRoleScore };
+            }
+
+            // Balanced mode: explicitly balances Offense, Defense, and Support roles
+            const offRole =
+                directKos +
+                (directDmg / 100) +
+                ((directDmg / turns) * 0.3) +
+                (((directKos + (directDmg / 100)) / brought) * 1.5);
+
+            const defRole =
+                survived +
+                (hitsTaken * 0.6) +
+                ((dmgTaken + dmgHealed) / 100) +
+                ((survived / brought) * 3.0);
+
+            const supRole =
+                (hazardDmg / 90) +
+                (indirectKos * 1.75) +
+                (nonHazardIndirectDmg / 140);
+
+            // Reward multi-role versatility slightly so true all-around contributors rise
+            const activeRolesCount =
+                (offRole >= 4 ? 1 : 0) +
+                (defRole >= 4 ? 1 : 0) +
+                (supRole >= 1.5 ? 1 : 0);
+            const versatilityBonus = activeRolesCount >= 3 ? 2.5 : (activeRolesCount === 2 ? 1.0 : 0);
+            const winBonus = wins * 1.25;
+
+            const allRoleScore = offRole + defRole + supRole + versatilityBonus + winBonus;
+            return { offRole, defRole, supRole, allRoleScore };
+        }
+
         function renderFormulaCard(mode) {
             const card = document.getElementById('formulasCard');
             if (!card) return;
@@ -815,6 +875,13 @@
                                 <td>
                                     <div class="formula-expr">Conference-Normalized Two-Way Rating (55% Off / 45% Def+Support) * Winning Impact Multiplier</div>
                                     <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.65 + 0.35 * WinRate) * (1 + ln(1 + Battles Won) * 0.35)</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>All-Role Contribution</th>
+                                <td>
+                                    <div class="formula-expr">Offense Role + Defense Role + Support Role + Multi-Role Versatility &amp; Win Bonus</div>
+                                    <div class="formula-sub">Combines direct offensive output/efficiency, tanking/recovery/survival defense, and hazards/indirect KO/chip support into a single all-around role contribution score</div>
                                 </td>
                             </tr>
                         </tbody>
@@ -1042,6 +1109,13 @@
                     .map(m => ({ ...m, score: m.mvpScore }))
                     .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
 
+                const allRoleConfList = filteredCandidates
+                    .map(m => {
+                        const rb = computeRoleBreakdown(m, mode);
+                        return { ...m, ...rb, score: rb.allRoleScore };
+                    })
+                    .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
                 const bannerClass = getConferenceBannerClass(conf);
                 const defLabel = mode === 'sheet' ? 'Defensive POY' : 'Defensive & Support POY';
 
@@ -1079,6 +1153,16 @@
                         <table class="contenders-table">
                             <tbody>
                                 ${renderContenderRows(confMvpList)}
+                            </tbody>
+                        </table>
+
+                        <div class="award-section-header">
+                            <span>Overall Role Contribution (Off + Def + Sup)</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(allRoleConfList)}
                             </tbody>
                         </table>
                     </div>
@@ -1176,6 +1260,91 @@
                     </table>
                 </div>
             `;
+
+            // Render Combined Cross-Conference Overall Role Contribution (Offense + Defense + Support)
+            const allRoleContainer = document.getElementById('allRoleContainer');
+            if (allRoleContainer) {
+                const scoredAllRole = combinedScoredSpecies
+                    .map(item => {
+                        const rb = computeRoleBreakdown(item, mode);
+                        return { ...item, ...rb, score: rb.allRoleScore };
+                    })
+                    .filter(m =>
+                        !searchFilter ||
+                        m.playersDisplay.toLowerCase().includes(searchFilter) ||
+                        m.species.toLowerCase().includes(searchFilter) ||
+                        m.conferences.some(cf => cf.toLowerCase().includes(searchFilter))
+                    )
+                    .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+                const allRoleRowsHTML = scoredAllRole.length === 0
+                    ? `<tr><td colspan="${showScores ? 8 : 5}" style="text-align:center; color:#5f6368; padding:10px;">No matching role contenders</td></tr>`
+                    : scoredAllRole.slice(0, combinedLimit).map((item, idx) => {
+                          const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(item.species, 'color') : '';
+                          const spriteHtml = spriteUrl
+                              ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                              : '';
+                          const topCls = idx === 0 ? 'top-contender-row' : '';
+                          const recordStr = `${item.battlesWon}/${item.timesBrought} W`;
+
+                          const roleCols = showScores
+                              ? `<td class="col-metric">${item.offRole.toFixed(1)}</td>
+                                 <td class="col-metric">${item.defRole.toFixed(1)}</td>
+                                 <td class="col-metric">${item.supRole.toFixed(1)}</td>
+                                 <td class="col-metric">${recordStr}</td>
+                                 <td class="col-score">${item.allRoleScore.toFixed(2)}</td>`
+                              : `<td class="col-metric">${recordStr}</td>`;
+
+                          return `
+                              <tr class="${topCls}">
+                                  <td class="col-rank">${idx + 1}</td>
+                                  <td class="col-conf" style="width:auto; white-space:nowrap;">${renderConfBadges(item.conferences)}</td>
+                                  <td class="col-player" style="width:auto;">${item.playersDisplay}</td>
+                                  <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
+                                  ${roleCols}
+                              </tr>
+                          `;
+                      }).join('');
+
+                const allRoleHeaders = showScores
+                    ? `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric" title="Offense Role Contribution">Off Role</th>
+                           <th class="col-metric" title="Defense Role Contribution (Durability & Survival)">Def Role</th>
+                           <th class="col-metric" title="Support Role Contribution (Hazards, Indirect KOs & Chip)">Sup Role</th>
+                           <th class="col-metric">Combined W/G</th>
+                           <th class="col-score">All-Role Score</th>
+                       </tr>`
+                    : `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric">Combined W/G</th>
+                       </tr>`;
+
+                allRoleContainer.innerHTML = `
+                    <div class="combined-mvp-card">
+                        <div class="combined-mvp-banner" style="background: linear-gradient(90deg, #14532d 0%, #166534 100%);">
+                            <span>Overall Role Contribution Leaderboard (Offense + Defense + Support)</span>
+                            <span style="font-size:11px; font-weight:600; opacity:0.92;">
+                                All-around stat contribution across every role &amp; conference
+                            </span>
+                        </div>
+                        <table class="contenders-table">
+                            <thead>
+                                ${allRoleHeaders}
+                            </thead>
+                            <tbody>
+                                ${allRoleRowsHTML}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
 
             grid.innerHTML = conferenceColumnsHTML;
         }
