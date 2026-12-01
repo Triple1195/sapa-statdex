@@ -1102,37 +1102,74 @@
             });
         }
 
+        function getTursoConfig() {
+            const cfg = (typeof CONFIG !== 'undefined' && CONFIG) ? CONFIG : {};
+            const url = window.TURSO_DB_URL || cfg.TURSO_DB_URL || cfg.tursoUrl || cfg.dbUrl || '';
+            const token = window.TURSO_AUTH_TOKEN || cfg.TURSO_AUTH_TOKEN || cfg.tursoToken || cfg.authToken || '';
+            return { url, token };
+        }
+
+        async function tryFetchOptionalJson(urls) {
+            for (const u of urls) {
+                try {
+                    const resp = await fetch(u, { cache: 'no-store' });
+                    if (resp.ok) {
+                        return await resp.json();
+                    }
+                } catch (_) {
+                    // Continue to next candidate path
+                }
+            }
+            return null;
+        }
+
         async function initSeasonsList() {
             const seasonSelect = document.getElementById('seasonSelect');
             if (!seasonSelect) return;
+            seasonSelect.disabled = false;
 
             let seasons = [];
             try {
                 if (typeof window.fetchSeasons === 'function') {
                     seasons = await window.fetchSeasons();
-                } else if (window.TURSO_DB_URL || (typeof CONFIG !== 'undefined' && CONFIG.TURSO_DB_URL)) {
-                    seasons = await queryTurso('SELECT DISTINCT season FROM matches ORDER BY season DESC');
+                } else {
+                    const { url } = getTursoConfig();
+                    if (url) {
+                        const rows = await queryTurso('SELECT DISTINCT season FROM matches ORDER BY season DESC');
+                        seasons = rows.map(r => r.season).filter(Boolean);
+                    }
                 }
             } catch (_) {
-                // Fallback if no external season list endpoint exists
+                // Fall back to manifest or default seasons
             }
 
             if (!Array.isArray(seasons) || seasons.length === 0) {
-                try {
-                    const manifest = await fetchJsonSafe('data/seasons.json');
+                const manifest = await tryFetchOptionalJson(['data/seasons.json', 'seasons.json']);
+                if (manifest) {
                     seasons = Array.isArray(manifest) ? manifest : (manifest.seasons || []);
-                } catch (_) {
-                    seasons = ['current'];
                 }
             }
 
-            seasonSeasons = seasons.map(s => (typeof s === 'string' ? { id: s, label: s } : { id: s.id || s.season || s.name, label: s.label || s.name || s.season || s.id }));
-            seasonSelect.innerHTML = seasonSeasons.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+            if (!Array.isArray(seasons) || seasons.length === 0) {
+                seasons = ['Season 1', 'Season 2', 'current'];
+            }
+
+            seasonSeasons = seasons
+                .map(s => (typeof s === 'string'
+                    ? { id: s, label: s }
+                    : { id: s.id || s.season || s.name, label: s.label || s.name || s.season || s.id }))
+                .filter(s => s.id);
+
+            seasonSelect.innerHTML = seasonSeasons
+                .map(s => `<option value="${String(s.id).replace(/"/g, '&quot;')}">${String(s.label)}</option>`)
+                .join('');
+            seasonSelect.disabled = false;
             activeSeasonId = seasonSelect.value || (seasonSeasons[0] && seasonSeasons[0].id) || 'current';
         }
 
         async function loadSeasonalData() {
             const seasonSelect = document.getElementById('seasonSelect');
+            if (seasonSelect) seasonSelect.disabled = false;
             const seasonId = (seasonSelect && seasonSelect.value) || activeSeasonId || 'current';
             activeSeasonId = seasonId;
 
@@ -1143,7 +1180,7 @@
 
                 if (typeof window.loadSeasonDataset === 'function') {
                     const ds = await window.loadSeasonDataset(seasonId);
-                    if (ds) {
+                    if (ds && (Array.isArray(ds.matches) || Array.isArray(ds.stats))) {
                         rawMatches = ds.matches || [];
                         rawStats = ds.stats || [];
                         rawRoster = ds.roster || [];
@@ -1151,27 +1188,39 @@
                     }
                 }
 
-                if (!loaded && (window.TURSO_DB_URL || (typeof CONFIG !== 'undefined' && CONFIG.TURSO_DB_URL))) {
-                    try {
-                        const [mRows, sRows] = await Promise.all([
-                            queryTurso('SELECT * FROM matches WHERE season = ? OR ? = ?', [seasonId, seasonId, 'current']),
-                            queryTurso('SELECT * FROM pokemon_stats WHERE season = ? OR ? = ?', [seasonId, seasonId, 'current'])
-                        ]);
-                        rawMatches = mRows;
-                        rawStats = sRows;
-                        loaded = true;
-                    } catch (_) {
-                        // Try local data files if Turso table names differ
+                if (!loaded) {
+                    const { url } = getTursoConfig();
+                    if (url) {
+                        try {
+                            const [mRows, sRows] = await Promise.all([
+                                queryTurso('SELECT * FROM matches WHERE season = ? OR ? = ?', [seasonId, seasonId, 'current']),
+                                queryTurso('SELECT * FROM pokemon_stats WHERE season = ? OR ? = ?', [seasonId, seasonId, 'current'])
+                            ]);
+                            rawMatches = mRows;
+                            rawStats = sRows;
+                            loaded = true;
+                        } catch (_) {
+                            // Try local JSON files if Turso table or column layout differs
+                        }
                     }
                 }
 
                 if (!loaded) {
-                    const [mData, sData] = await Promise.all([
-                        fetchJsonSafe(`data/${encodeURIComponent(seasonId)}/matches.json`).catch(() => fetchJsonSafe('data/matches.json')),
-                        fetchJsonSafe(`data/${encodeURIComponent(seasonId)}/stats.json`).catch(() => fetchJsonSafe('data/stats.json'))
+                    const enc = encodeURIComponent(seasonId);
+                    const mData = await tryFetchOptionalJson([
+                        `data/${enc}/matches.json`,
+                        `data/matches_${enc}.json`,
+                        'data/matches.json'
                     ]);
-                    rawMatches = Array.isArray(mData) ? mData : (mData.matches || []);
-                    rawStats = Array.isArray(sData) ? sData : (sData.stats || []);
+                    const sData = await tryFetchOptionalJson([
+                        `data/${enc}/stats.json`,
+                        `data/stats_${enc}.json`,
+                        'data/stats.json'
+                    ]);
+
+                    rawMatches = Array.isArray(mData) ? mData : (mData && Array.isArray(mData.matches) ? mData.matches : []);
+                    rawStats = Array.isArray(sData) ? sData : (sData && Array.isArray(sData.stats) ? sData.stats : []);
+                    loaded = Boolean(mData || sData);
                 }
 
                 populateWeekFilter();
@@ -1179,9 +1228,19 @@
                 renderPlayerdex();
                 renderConferenceStats();
                 renderPokemonStats();
+
+                if (!loaded || (!rawMatches.length && !rawStats.length)) {
+                    const note = `<div class="status-msg" style="padding:0.75rem; margin-bottom:1rem; background:#fff; border:1px solid #dadce0; border-radius:4px;">No match or Pokémon stat rows found for "<strong>${seasonId}</strong>" (no local <code>data/matches.json</code> or Turso rows returned). You can still switch seasons in the dropdown above or search/select Pokémon once data is loaded.</div>`;
+                    const pContainer = document.getElementById('pokemonStatsContainer');
+                    if (pContainer && selectedPokemonList.length === 0) {
+                        pContainer.insertAdjacentHTML('afterbegin', note);
+                    }
+                }
             } catch (err) {
                 console.error('Failed to load seasonal data:', err);
                 setLoadingStatus(`Could not load seasonal data (${err.message}). Check data source or console for details.`, true);
+            } finally {
+                if (seasonSelect) seasonSelect.disabled = false;
             }
         }
 
