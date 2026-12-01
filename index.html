@@ -973,11 +973,310 @@
     <!-- Load external configuration and shared helpers -->
     <script src="config.js"></script>
     <script>
+        let rawMatches = [];
+        let rawStats = [];
+        let rawRoster = [];
+        let seasonSeasons = [];
+        let activeSeasonId = '';
+
         let selectedPokemonList = [];
         let pstatsDropdownHighlightIdx = -1;
         let pstatsLastSuggestions = [];
         let pstatsMvpScoreMap = {};
         let pstatsAllSpeciesList = [];
+
+        function getDisplayName(name) {
+            if (!name) return '';
+            if (typeof window.getDisplayName === 'function' && window.getDisplayName !== getDisplayName) {
+                return window.getDisplayName(name);
+            }
+            if (typeof PLAYER_ALIASES !== 'undefined' && PLAYER_ALIASES[name]) {
+                return PLAYER_ALIASES[name];
+            }
+            return String(name).trim();
+        }
+
+        function mergeBaseIntoMegaForPlayer(playerSpeciesDict) {
+            if (!playerSpeciesDict || typeof playerSpeciesDict !== 'object') return;
+            if (typeof window.mergeBaseIntoMegaForPlayer === 'function' && window.mergeBaseIntoMegaForPlayer !== mergeBaseIntoMegaForPlayer) {
+                return window.mergeBaseIntoMegaForPlayer(playerSpeciesDict);
+            }
+            const megaKeys = Object.keys(playerSpeciesDict).filter(k => /mega\b/i.test(k));
+            megaKeys.forEach(megaKey => {
+                const baseKey = megaKey.replace(/^Mega\s+/i, '').trim();
+                if (baseKey && baseKey !== megaKey && playerSpeciesDict[baseKey]) {
+                    const base = playerSpeciesDict[baseKey];
+                    const mega = playerSpeciesDict[megaKey];
+                    mega.timesBrought = Math.max(mega.timesBrought, base.timesBrought);
+                    mega.battlesWon = Math.max(mega.battlesWon, base.battlesWon);
+                    mega.survived += base.survived;
+                    mega.fainted += base.fainted;
+                    mega.directKos += base.directKos;
+                    mega.indirectKos += base.indirectKos;
+                    mega.selfKos += base.selfKos;
+                    mega.directDamage += base.directDamage;
+                    mega.indirectDamage += base.indirectDamage;
+                    mega.hazardDamage += base.hazardDamage;
+                    mega.totalDamage += base.totalDamage;
+                    mega.damageTaken += base.damageTaken;
+                    mega.hitsTaken += base.hitsTaken;
+                    mega.damageHealed += base.damageHealed;
+                    mega.activeTurns += base.activeTurns;
+                    if (base.nicknamesSet) {
+                        base.nicknamesSet.forEach(n => mega.nicknamesSet.add(n));
+                    }
+                }
+            });
+        }
+
+        function getSpriteUrl(species, style = 'color') {
+            if (typeof window.getSpriteUrl === 'function' && window.getSpriteUrl !== getSpriteUrl) {
+                return window.getSpriteUrl(species, style);
+            }
+            const slug = String(species || '')
+                .toLowerCase()
+                .replace(/['’.]/g, '')
+                .replace(/[^a-z0-9-]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+            return slug ? `https://play.pokemonshowdown.com/sprites/ani/${slug.replace(/-/g, '')}.gif` : '';
+        }
+
+        function handleImageError(imgEl) {
+            if (!imgEl) return;
+            if (!imgEl.dataset.fallbackAttempted) {
+                imgEl.dataset.fallbackAttempted = '1';
+                const alt = imgEl.alt || '';
+                const slug = alt.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (slug) {
+                    imgEl.src = `https://play.pokemonshowdown.com/sprites/dex/${slug}.png`;
+                    return;
+                }
+            }
+            imgEl.style.display = 'none';
+        }
+
+        function setLoadingStatus(msg, isError = false) {
+            const style = isError ? 'color:#d93025; font-weight:600;' : '';
+            ['matchGrid', 'playerdexGrid', 'conferenceStatsGrid', 'pokemonStatsContainer'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = `<div class="status-msg" style="${style}">${msg}</div>`;
+            });
+        }
+
+        async function fetchJsonSafe(url) {
+            const resp = await fetch(url, { cache: 'no-store' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${url}`);
+            return await resp.json();
+        }
+
+        async function queryTurso(sql, args = []) {
+            const url = window.TURSO_DB_URL || (typeof CONFIG !== 'undefined' && CONFIG.TURSO_DB_URL) || '';
+            const token = window.TURSO_AUTH_TOKEN || (typeof CONFIG !== 'undefined' && CONFIG.TURSO_AUTH_TOKEN) || '';
+            if (!url) throw new Error('No Turso database URL configured');
+
+            const endpoint = url.replace(/^libsql:\/\//, 'https://').replace(/\/$/, '') + '/v2/pipeline';
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    requests: [
+                        { type: 'execute', stmt: { sql, args: args.map(v => ({ type: v === null ? 'null' : 'text', value: String(v) })) } },
+                        { type: 'close' }
+                    ]
+                })
+            });
+            if (!resp.ok) throw new Error(`Turso query failed (${resp.status})`);
+            const data = await resp.json();
+            const result = data?.results?.[0]?.response?.result;
+            if (!result) return [];
+            const cols = result.cols.map(c => c.name);
+            return result.rows.map(r => {
+                const obj = {};
+                cols.forEach((col, i) => {
+                    obj[col] = r[i]?.value ?? null;
+                });
+                return obj;
+            });
+        }
+
+        async function initSeasonsList() {
+            const seasonSelect = document.getElementById('seasonSelect');
+            if (!seasonSelect) return;
+
+            let seasons = [];
+            try {
+                if (typeof window.fetchSeasons === 'function') {
+                    seasons = await window.fetchSeasons();
+                } else if (window.TURSO_DB_URL || (typeof CONFIG !== 'undefined' && CONFIG.TURSO_DB_URL)) {
+                    seasons = await queryTurso('SELECT DISTINCT season FROM matches ORDER BY season DESC');
+                }
+            } catch (_) {
+                // Fallback if no external season list endpoint exists
+            }
+
+            if (!Array.isArray(seasons) || seasons.length === 0) {
+                try {
+                    const manifest = await fetchJsonSafe('data/seasons.json');
+                    seasons = Array.isArray(manifest) ? manifest : (manifest.seasons || []);
+                } catch (_) {
+                    seasons = ['current'];
+                }
+            }
+
+            seasonSeasons = seasons.map(s => (typeof s === 'string' ? { id: s, label: s } : { id: s.id || s.season || s.name, label: s.label || s.name || s.season || s.id }));
+            seasonSelect.innerHTML = seasonSeasons.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+            activeSeasonId = seasonSelect.value || (seasonSeasons[0] && seasonSeasons[0].id) || 'current';
+        }
+
+        async function loadSeasonalData() {
+            const seasonSelect = document.getElementById('seasonSelect');
+            const seasonId = (seasonSelect && seasonSelect.value) || activeSeasonId || 'current';
+            activeSeasonId = seasonId;
+
+            setLoadingStatus(`Loading season "${seasonId}" data...`);
+
+            try {
+                let loaded = false;
+
+                if (typeof window.loadSeasonDataset === 'function') {
+                    const ds = await window.loadSeasonDataset(seasonId);
+                    if (ds) {
+                        rawMatches = ds.matches || [];
+                        rawStats = ds.stats || [];
+                        rawRoster = ds.roster || [];
+                        loaded = true;
+                    }
+                }
+
+                if (!loaded && (window.TURSO_DB_URL || (typeof CONFIG !== 'undefined' && CONFIG.TURSO_DB_URL))) {
+                    try {
+                        const [mRows, sRows] = await Promise.all([
+                            queryTurso('SELECT * FROM matches WHERE season = ? OR ? = ?', [seasonId, seasonId, 'current']),
+                            queryTurso('SELECT * FROM pokemon_stats WHERE season = ? OR ? = ?', [seasonId, seasonId, 'current'])
+                        ]);
+                        rawMatches = mRows;
+                        rawStats = sRows;
+                        loaded = true;
+                    } catch (_) {
+                        // Try local data files if Turso table names differ
+                    }
+                }
+
+                if (!loaded) {
+                    const [mData, sData] = await Promise.all([
+                        fetchJsonSafe(`data/${encodeURIComponent(seasonId)}/matches.json`).catch(() => fetchJsonSafe('data/matches.json')),
+                        fetchJsonSafe(`data/${encodeURIComponent(seasonId)}/stats.json`).catch(() => fetchJsonSafe('data/stats.json'))
+                    ]);
+                    rawMatches = Array.isArray(mData) ? mData : (mData.matches || []);
+                    rawStats = Array.isArray(sData) ? sData : (sData.stats || []);
+                }
+
+                populateWeekFilter();
+                renderMatchesSheetUI();
+                renderPlayerdex();
+                renderConferenceStats();
+                renderPokemonStats();
+            } catch (err) {
+                console.error('Failed to load seasonal data:', err);
+                setLoadingStatus(`Could not load seasonal data (${err.message}). Check data source or console for details.`, true);
+            }
+        }
+
+        function populateWeekFilter() {
+            const weekSelect = document.getElementById('weekSelect');
+            if (!weekSelect) return;
+            const prev = weekSelect.value || 'all';
+            const weeks = Array.from(new Set(rawMatches.map(m => String(m.week || '')).filter(Boolean)))
+                .sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+            weekSelect.innerHTML = `<option value="all">All Weeks</option>` + weeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
+            if (Array.from(weekSelect.options).some(o => o.value === prev)) {
+                weekSelect.value = prev;
+            }
+        }
+
+        function renderMatchesSheetUI() {
+            const el = document.getElementById('matchGrid');
+            if (!el) return;
+            if (!rawMatches.length) {
+                el.innerHTML = '<div class="status-msg">No match records available for this season/filter.</div>';
+                return;
+            }
+            const weekFilter = document.getElementById('weekSelect')?.value || 'all';
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+            const filtered = rawMatches.filter(m => {
+                const wOk = weekFilter === 'all' || String(m.week || '') === weekFilter;
+                const p1 = getDisplayName(m.player_1 || '').toLowerCase();
+                const p2 = getDisplayName(m.player_2 || '').toLowerCase();
+                const pOk = !playerFilter || p1.includes(playerFilter) || p2.includes(playerFilter);
+                return wOk && pOk;
+            });
+
+            if (!filtered.length) {
+                el.innerHTML = '<div class="status-msg">No matches match the active week or player filter.</div>';
+                return;
+            }
+
+            el.innerHTML = filtered.map(m => `
+                <div class="sheet-match-container">
+                    <div class="match-top-banner">Week ${m.week || '?'} &middot; ${m.conference || 'League'} &middot; ${getDisplayName(m.player_1)} vs ${getDisplayName(m.player_2)}</div>
+                    <div style="padding:6px 12px; background:#fff; border:1px solid #bdc1c6;">Winner: <strong>${getDisplayName(m.winner || 'TBD')}</strong>${m.score ? ` (${m.score})` : ''}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderPlayerdex() {
+            const el = document.getElementById('playerdexGrid');
+            if (!el) return;
+            if (!rawStats.length) {
+                el.innerHTML = '<div class="status-msg">No player stats available for this season/filter.</div>';
+                return;
+            }
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+            const byPlayer = {};
+            rawStats.forEach(st => {
+                const p = getDisplayName(st.player);
+                if (!p || (playerFilter && !p.toLowerCase().includes(playerFilter))) return;
+                if (!byPlayer[p]) byPlayer[p] = { gp: 0, wins: 0, kos: 0, dmg: 0 };
+                byPlayer[p].gp += 1;
+                byPlayer[p].wins += Number(st.battle_won || 0);
+                byPlayer[p].kos += Number(st.direct_kos || 0) + Number(st.indirect_kos || 0);
+                byPlayer[p].dmg += Number(st.total_damage || 0);
+            });
+
+            const rows = Object.entries(byPlayer).sort((a, b) => b[1].kos - a[1].kos || b[1].dmg - a[1].dmg);
+            el.innerHTML = `
+                <div class="playerdex-sheet-container">
+                    <table class="schedule-table">
+                        <thead><tr><th>Player</th><th>GP</th><th>Wins</th><th>Total KOs</th><th>Total Damage</th></tr></thead>
+                        <tbody>
+                            ${rows.map(([p, s]) => `<tr><td><strong>${p}</strong></td><td>${s.gp}</td><td>${s.wins}</td><td>${s.kos}</td><td>${s.dmg}</td></tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderConferenceStats() {
+            const el = document.getElementById('conferenceStatsGrid');
+            if (!el) return;
+            if (!rawStats.length && !rawMatches.length) {
+                el.innerHTML = '<div class="status-msg">No conference data available.</div>';
+                return;
+            }
+            const { confNames, confPlayerSpeciesMap } = buildSeasonPokemonRecords();
+            el.innerHTML = confNames.map(conf => {
+                const players = Object.keys(confPlayerSpeciesMap[conf] || {});
+                return `
+                    <div class="conf-panel">
+                        <div class="conf-banner ${getPstatsConfBannerClass(conf)}">${conf}</div>
+                        <div style="padding:8px;">Active Players: <strong>${players.length}</strong> (${players.join(', ') || 'None'})</div>
+                    </div>
+                `;
+            }).join('');
+        }
 
         function getPstatsConfBannerClass(confName) {
             const lower = String(confName || '').toLowerCase();
@@ -1006,7 +1305,6 @@
             const dmgPerGp = Number(summary.totalDamage || 0) / gp;
             const netDmgPerGp = (Number(summary.totalDamage || 0) + Number(summary.damageHealed || 0) - Number(summary.damageTaken || 0)) / gp;
 
-            // MVP impact score combining KO output, damage output, win rate, and survivability
             return (
                 (kosPerGp * 42) +
                 (dirKosPerGp * 18) +
@@ -1179,7 +1477,6 @@
             const allSpecies = pstatsAllSpeciesList || [];
             const q = (queryText || '').trim().toLowerCase();
 
-            // Sorted by MVP score descending so default suggestions prioritize top MVP Pokémon
             const matches = allSpecies
                 .filter(sp => !selectedPokemonList.includes(sp))
                 .filter(sp => !q || sp.toLowerCase().includes(q))
@@ -1200,9 +1497,9 @@
                 : '';
 
             dropdownEl.innerHTML = headerNote + matches.map((sp, idx) => {
-                const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(sp, 'color') : '';
+                const spriteUrl = getSpriteUrl(sp, 'color');
                 const spriteHtml = spriteUrl
-                    ? `<img src="${spriteUrl}" class="pstats-mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                    ? `<img src="${spriteUrl}" alt="${sp}" class="pstats-mini-sprite" onerror="handleImageError(this)" />`
                     : '';
                 const mvpVal = (pstatsMvpScoreMap[sp] || 0).toFixed(1);
                 const hlCls = idx === pstatsDropdownHighlightIdx ? 'highlighted' : '';
@@ -1356,14 +1653,12 @@
             if (!container) return;
 
             const { confNames, confPlayerSpeciesMap, allSpecies, mvpScores } = buildSeasonPokemonRecords();
-
-            // Keep only species still present in current season/filter; default to empty selection
             selectedPokemonList = selectedPokemonList.filter(sp => allSpecies.includes(sp));
 
             const chipsHtml = selectedPokemonList.map(sp => {
-                const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(sp, 'color') : '';
+                const spriteUrl = getSpriteUrl(sp, 'color');
                 const spriteHtml = spriteUrl
-                    ? `<img src="${spriteUrl}" class="pstats-mini-sprite" style="width:18px; height:18px;" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                    ? `<img src="${spriteUrl}" alt="${sp}" class="pstats-mini-sprite" style="width:18px; height:18px;" onerror="handleImageError(this)" />`
                     : '';
                 const escapedSp = sp.replace(/'/g, "\\'");
                 return `
@@ -1441,9 +1736,9 @@
             `;
 
             const blocksHtml = selectedPokemonList.map(species => {
-                const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(species, 'color') : '';
+                const spriteUrl = getSpriteUrl(species, 'color');
                 const spriteHtml = spriteUrl
-                    ? `<img src="${spriteUrl}" class="pstats-mini-sprite" style="width:28px; height:28px;" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                    ? `<img src="${spriteUrl}" alt="${species}" class="pstats-mini-sprite" style="width:28px; height:28px;" onerror="handleImageError(this)" />`
                     : '';
 
                 const combinedPlayerMap = {};
@@ -1540,6 +1835,13 @@
                 }
             }
         }
+    </script>
+
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await initSeasonsList();
+            await loadSeasonalData();
+        });
     </script>
 </body>
 </html>
