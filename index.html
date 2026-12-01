@@ -2928,10 +2928,10 @@
                         b.summary.totalKos - a.summary.totalKos
                     );
 
-                const combinedHeaders = `
+                const unifiedHeaders = `
                     <tr>
-                        <th>Player</th>
-                        <th>Conferences</th>
+                        <th>Player / Scope</th>
+                        <th>Conference</th>
                         <th class="pstats-num">GP</th>
                         <th class="pstats-num">W-L</th>
                         <th class="pstats-num">Win %</th>
@@ -2948,17 +2948,47 @@
                     </tr>
                 `;
 
-                const confCardsHtml = confNames.map(conf => {
+                const renderStatCells = (label, confBadgesHtml, s, isCombinedTopRow = false, extraTitle = '') => {
+                    const rowStyle = isCombinedTopRow
+                        ? 'style="background-color:#e8f0fe; font-weight:700; border-bottom:2px solid #9ca3af;"'
+                        : '';
+                    return `
+                        <tr ${rowStyle}>
+                            <td style="font-weight:700;" ${extraTitle}>${label}</td>
+                            <td>${confBadgesHtml}</td>
+                            <td class="pstats-num">${s.timesBrought}</td>
+                            <td class="pstats-bold-num">${s.battlesWon}-${Math.max(0, s.timesBrought - s.battlesWon)}</td>
+                            <td class="pstats-num">${s.winPct}</td>
+                            <td class="pstats-num">${s.survived} (${s.survPct})</td>
+                            <td class="pstats-bold-num">${s.directKos}</td>
+                            <td class="pstats-num">${s.indirectKos}</td>
+                            <td class="pstats-num">${s.avgDirDmg}</td>
+                            <td class="pstats-num">${s.avgIndDmg}</td>
+                            <td class="pstats-bold-num">${s.totalDamage}</td>
+                            <td class="pstats-num">${s.damageTaken}</td>
+                            <td class="pstats-num">${s.hitsTaken}</td>
+                            <td class="pstats-num">${s.damageHealed}</td>
+                            <td class="pstats-num">${s.avgTurns}</td>
+                        </tr>
+                    `;
+                };
+
+                const combinedTopRowHtml = renderStatCells(
+                    `${species} (Combined Total)`,
+                    confNames.map(cf => `<span class="pstats-pill ${getPstatsConfPillClass(cf)}" style="margin-right:2px;">${cf}</span>`).join(''),
+                    combinedOverallSummary,
+                    true
+                );
+
+                const perConfPlayerRowsHtml = confNames.map(conf => {
                     const byPlayer = confPlayerSpeciesMap[conf] || {};
-                    const confEntries = [];
                     const confPlayerRows = [];
 
                     Object.entries(byPlayer).forEach(([player, pDict]) => {
                         if (pDict && pDict[species]) {
-                            confEntries.push(pDict[species]);
                             confPlayerRows.push({
                                 player,
-                                confs: [conf],
+                                conf,
                                 summary: summarizeStatsEntries([pDict[species]])
                             });
                         }
@@ -2970,44 +3000,24 @@
                         b.summary.totalKos - a.summary.totalKos
                     );
 
-                    const confSummary = summarizeStatsEntries(confEntries);
-                    const bannerClass = getPstatsConfBannerClass(conf);
+                    const pillHtml = `<span class="pstats-pill ${getPstatsConfPillClass(conf)}">${conf}</span>`;
 
-                    const confHeaders = `
-                        <tr>
-                            <th>Player</th>
-                            <th class="pstats-num">GP</th>
-                            <th class="pstats-num">W-L</th>
-                            <th class="pstats-num">Win %</th>
-                            <th class="pstats-num">Survived</th>
-                            <th class="pstats-num">Dir KOs</th>
-                            <th class="pstats-num">Ind KOs</th>
-                            <th class="pstats-num">Avg Dir Dmg</th>
-                            <th class="pstats-num">Avg Ind Dmg</th>
-                            <th class="pstats-num">Total Dmg</th>
-                            <th class="pstats-num">Dmg Taken</th>
-                            <th class="pstats-num">Hits Taken</th>
-                            <th class="pstats-num">Dmg Healed</th>
-                            <th class="pstats-num">Avg Turns</th>
-                        </tr>
-                    `;
+                    if (confPlayerRows.length === 0) {
+                        return `
+                            <tr>
+                                <td style="color:#5f6368; font-style:italic;">No player usage</td>
+                                <td>${pillHtml}</td>
+                                <td colspan="13" style="text-align:center; color:#5f6368;">0 GP</td>
+                            </tr>
+                        `;
+                    }
 
-                    return `
-                        <div class="pstats-conf-card">
-                            <div class="pstats-conf-banner ${bannerClass}">
-                                <span>${conf}</span>
-                                <span style="font-size:11px; font-weight:700;">
-                                    ${confSummary.timesBrought} GP &middot; ${confSummary.winPct} Win &middot; ${confSummary.totalDamage} Dmg
-                                </span>
-                            </div>
-                            <div style="overflow-x:auto;">
-                                <table class="pstats-table" style="min-width:640px;">
-                                    <thead>${confHeaders}</thead>
-                                    <tbody>${renderPokemonStatsTableRows(confPlayerRows, false)}</tbody>
-                                </table>
-                            </div>
-                        </div>
-                    `;
+                    return confPlayerRows.map(r => {
+                        const nickTitle = r.summary.nicknamesSet.size > 0
+                            ? `title="Nicknames: ${Array.from(r.summary.nicknamesSet).join(', ')}"`
+                            : '';
+                        return renderStatCells(r.player, pillHtml, r.summary, false, nickTitle);
+                    }).join('');
                 }).join('');
 
                 return `
@@ -3022,19 +3032,18 @@
                             </span>
                         </div>
 
-                        <div class="pstats-combined-card">
+                        <div class="pstats-combined-card" style="margin-bottom:0;">
                             <div class="pstats-sub-header">
-                                <span>Combined Conference Stats (All Conferences)</span>
-                                <span style="font-size:11px; font-weight:600;">${combinedPlayerRows.length} ${combinedPlayerRows.length === 1 ? 'User' : 'Users'}</span>
+                                <span>Combined &amp; Conference Player Breakdown</span>
+                                <span style="font-size:11px; font-weight:600;">${combinedPlayerRows.length} ${combinedPlayerRows.length === 1 ? 'Player' : 'Players'}</span>
                             </div>
                             <table class="pstats-table">
-                                <thead>${combinedHeaders}</thead>
-                                <tbody>${renderPokemonStatsTableRows(combinedPlayerRows, true)}</tbody>
+                                <thead>${unifiedHeaders}</thead>
+                                <tbody>
+                                    ${combinedTopRowHtml}
+                                    ${perConfPlayerRowsHtml}
+                                </tbody>
                             </table>
-                        </div>
-
-                        <div class="pstats-conf-grid">
-                            ${confCardsHtml}
                         </div>
                     </div>
                 `;
