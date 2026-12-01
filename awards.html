@@ -749,8 +749,8 @@
                 const offIndex = Math.max(0, 50 + (zOff * 10));
                 const defIndex = Math.max(0, 50 + (zDef * 10));
 
-                // 55% Offensive / 45% Defensive & Support blend
-                const twoWayRating = (offIndex * 0.55) + (defIndex * 0.45);
+                // Even 50% Offensive / 50% Defensive & Support split
+                const twoWayRating = (offIndex * 0.50) + (defIndex * 0.50);
 
                 // Winning impact factor: rewards total Battles Won with a softer Win Rate influence
                 const brought = Math.max(1, Number(m.timesBrought || 0));
@@ -901,7 +901,7 @@
                             <tr>
                                 <th>Combined Cross-Conf MVP</th>
                                 <td>
-                                    <div class="formula-expr">Conference-Normalized Two-Way Rating (55% Off / 45% Def+Support) * Winning Impact Multiplier</div>
+                                    <div class="formula-expr">Conference-Normalized Two-Way Rating (50% Off / 50% Def+Support) * Winning Impact Multiplier</div>
                                     <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.80 + 0.20 * Win%) * (1 + ln(1 + Battles Won) * 0.35)</div>
                                 </td>
                             </tr>
