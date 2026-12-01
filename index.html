@@ -2636,6 +2636,24 @@
             };
         }
 
+        function computeMvpScore(s) {
+            if (!s) return 0;
+            const directKos = Number(s.directKos || 0);
+            const totalDamage = Number(s.totalDamage || 0);
+            const activeTurns = Number(s.activeTurns || 0);
+            const survived = Number(s.survived || 0);
+            const hitsTaken = Number(s.hitsTaken || 0);
+            const damageTaken = Number(s.damageTaken || 0);
+            const damageHealed = Number(s.damageHealed || 0);
+            const battlesWon = Number(s.battlesWon || 0);
+
+            const perTurnDmgBonus = activeTurns > 0 ? (totalDamage / activeTurns) * 0.3 : 0;
+            const offensePart = directKos + (totalDamage / 100) + perTurnDmgBonus;
+            const defensePart = survived + hitsTaken + ((damageTaken + damageHealed) / 100);
+
+            return ((offensePart * 0.6) + (defensePart * 0.4)) * battlesWon;
+        }
+
         function summarizeStatsEntries(entries) {
             const summary = {
                 timesBrought: 0,
@@ -2693,6 +2711,7 @@
             summary.avgHits = (summary.hitsTaken / gp).toFixed(1);
             summary.avgHealed = (summary.damageHealed / gp).toFixed(1);
             summary.avgTurns = (summary.activeTurns / gp).toFixed(1);
+            summary.mvpScore = computeMvpScore(summary);
 
             return summary;
         }
@@ -2721,7 +2740,7 @@
             renderPokemonStats();
         }
 
-        function updatePstatsDropdown(queryText, allSpecies, speciesTotals) {
+        function updatePstatsDropdown(queryText, allSpecies, speciesTotals, speciesMvpScores = {}) {
             const dropdownEl = document.getElementById('pstatsDropdown');
             if (!dropdownEl) return;
 
@@ -2729,6 +2748,15 @@
             const matches = allSpecies
                 .filter(sp => !selectedPokemonList.includes(sp))
                 .filter(sp => !q || sp.toLowerCase().includes(q))
+                .sort((a, b) => {
+                    const mvpA = Number(speciesMvpScores[a] || 0);
+                    const mvpB = Number(speciesMvpScores[b] || 0);
+                    if (mvpB !== mvpA) return mvpB - mvpA;
+                    const gpA = Number(speciesTotals[a]?.games || 0);
+                    const gpB = Number(speciesTotals[b]?.games || 0);
+                    if (gpB !== gpA) return gpB - gpA;
+                    return a.localeCompare(b);
+                })
                 .slice(0, 15);
 
             pstatsLastSuggestions = matches;
@@ -2746,11 +2774,12 @@
                     ? `<img src="${spriteUrl}" class="pstats-mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
                     : '';
                 const info = speciesTotals[sp] || { games: 0, playersCount: 0 };
+                const mvpVal = Number(speciesMvpScores[sp] || 0);
                 const hlCls = idx === pstatsDropdownHighlightIdx ? 'highlighted' : '';
                 return `
-                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "\'")}')">
+                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "'")}')">
                         <span class="pstats-dropdown-left">${spriteHtml}<span>${sp}</span></span>
-                        <span class="pstats-dropdown-meta">${info.games} GP &middot; ${info.playersCount} ${info.playersCount === 1 ? 'Player' : 'Players'}</span>
+                        <span class="pstats-dropdown-meta">MVP ${mvpVal.toFixed(1)} &middot; ${info.games} GP &middot; ${info.playersCount} ${info.playersCount === 1 ? 'Player' : 'Players'}</span>
                     </div>
                 `;
             }).join('');
@@ -2839,8 +2868,10 @@
             const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
 
             const speciesTotals = {};
+            const speciesEntriesMap = {};
             allSpecies.forEach(sp => {
                 speciesTotals[sp] = { games: 0, players: new Set() };
+                speciesEntriesMap[sp] = [];
             });
 
             confNames.forEach(conf => {
@@ -2849,16 +2880,31 @@
                     if (pDict) {
                         Object.entries(pDict).forEach(([sp, entry]) => {
                             if (!speciesTotals[sp]) speciesTotals[sp] = { games: 0, players: new Set() };
+                            if (!speciesEntriesMap[sp]) speciesEntriesMap[sp] = [];
                             speciesTotals[sp].games += Number(entry.timesBrought || 0);
                             speciesTotals[sp].players.add(player);
+                            speciesEntriesMap[sp].push(entry);
                         });
                     }
                 });
             });
 
             const speciesMetaMap = {};
+            const speciesMvpScores = {};
             Object.entries(speciesTotals).forEach(([sp, info]) => {
                 speciesMetaMap[sp] = { games: info.games, playersCount: info.players.size };
+                const spSummary = summarizeStatsEntries(speciesEntriesMap[sp] || []);
+                speciesMvpScores[sp] = Number(spSummary.mvpScore || 0);
+            });
+
+            const sortedAllSpecies = [...allSpecies].sort((a, b) => {
+                const mvpA = Number(speciesMvpScores[a] || 0);
+                const mvpB = Number(speciesMvpScores[b] || 0);
+                if (mvpB !== mvpA) return mvpB - mvpA;
+                const gpA = Number(speciesMetaMap[a]?.games || 0);
+                const gpB = Number(speciesMetaMap[b]?.games || 0);
+                if (gpB !== gpA) return gpB - gpA;
+                return a.localeCompare(b);
             });
 
             selectedPokemonList = selectedPokemonList.filter(sp => allSpecies.includes(sp));
@@ -2872,7 +2918,7 @@
                     <span class="pstats-chip">
                         ${spriteHtml}
                         <span>${sp}</span>
-                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "\'")}')">&times;</button>
+                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "'")}')">&times;</button>
                     </span>
                 `;
             }).join('');
@@ -2886,10 +2932,10 @@
                                 type="text"
                                 id="pstatsSearchInput"
                                 class="pstats-search-input"
-                                placeholder="Type to search Pokémon (select multiple)..."
+                                placeholder="Type to search Pokémon (sorted by MVP score)..."
                                 autocomplete="off"
-                                onfocus="updatePstatsDropdown(this.value, ${JSON.stringify(allSpecies).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMetaMap).replace(/"/g, '&quot;')})"
-                                oninput="updatePstatsDropdown(this.value, ${JSON.stringify(allSpecies).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMetaMap).replace(/"/g, '&quot;')})"
+                                onfocus="updatePstatsDropdown(this.value, ${JSON.stringify(sortedAllSpecies).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMetaMap).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMvpScores).replace(/"/g, '&quot;')})"
+                                oninput="updatePstatsDropdown(this.value, ${JSON.stringify(sortedAllSpecies).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMetaMap).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMvpScores).replace(/"/g, '&quot;')})"
                                 onkeydown="handlePstatsInputKeydown(event)"
                                 onblur="setTimeout(() => { const dd = document.getElementById('pstatsDropdown'); if (dd) dd.classList.remove('open'); }, 150)"
                             />
