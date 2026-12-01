@@ -51,7 +51,7 @@
         .header-controls {
             display: flex;
             align-items: center;
-            gap: 1.25rem;
+            gap: 1rem;
             flex-wrap: wrap;
         }
 
@@ -137,7 +137,7 @@
         .formulas-table th {
             background: #f1f3f4;
             font-weight: 700;
-            width: 190px;
+            width: 210px;
         }
 
         .formula-expr {
@@ -151,6 +151,31 @@
             font-family: Consolas, Monaco, 'Courier New', monospace;
             font-size: 11px;
             color: #4b5563;
+        }
+
+        /* Combined Cross-Conference MVP Card */
+        .combined-mvp-wrapper {
+            margin-bottom: 1.75rem;
+        }
+
+        .combined-mvp-card {
+            background: var(--card-bg);
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow: hidden;
+        }
+
+        .combined-mvp-banner {
+            background: linear-gradient(90deg, #1f2937 0%, #374151 100%);
+            color: #ffffff;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #9ca3af;
         }
 
         /* Conferences Side-by-Side Layout */
@@ -200,6 +225,31 @@
             color: #111827;
         }
 
+        .conf-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .conf-pill-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .conf-pill-volt {
+            background-color: #00ffff;
+            color: #000000;
+            border: 1px solid #00b8b8;
+        }
+
+        .conf-pill-neutral {
+            background-color: #e5e7eb;
+            color: #111827;
+        }
+
         .award-section-header {
             background-color: #b7b7b7;
             color: #000000;
@@ -226,6 +276,13 @@
             text-align: left;
         }
 
+        .contenders-table th {
+            background-color: #f3f4f6;
+            color: #374151;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
         .contenders-table tr:nth-child(even) td {
             background-color: #fafafa;
         }
@@ -241,8 +298,12 @@
             text-align: center !important;
         }
 
+        .col-conf {
+            width: 90px;
+        }
+
         .col-player {
-            width: 155px;
+            width: 145px;
             font-weight: 600;
             color: #111827;
         }
@@ -250,6 +311,14 @@
         .col-mon {
             font-weight: 500;
             color: #1f2937;
+        }
+
+        .col-metric {
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            color: #4b5563;
+            font-size: 11px;
+            white-space: nowrap;
         }
 
         .col-score {
@@ -300,6 +369,14 @@
             </div>
 
             <div class="filter-group">
+                <label for="formulaModeSelect">Formula Mode:</label>
+                <select id="formulaModeSelect" onchange="renderAwardsBoard()">
+                    <option value="balanced" selected>Balanced + Support &amp; Cross-Conf</option>
+                    <option value="sheet">Original Sheet Formulas</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
                 <label for="topCountSelect">Show Top:</label>
                 <select id="topCountSelect" onchange="renderAwardsBoard()">
                     <option value="8" selected>8 Contenders</option>
@@ -310,7 +387,7 @@
             </div>
 
             <div class="filter-group">
-                <label for="playerSearch">Filter Player:</label>
+                <label for="playerSearch">Filter:</label>
                 <input type="text" id="playerSearch" placeholder="Player or Pokémon..." onkeyup="renderAwardsBoard()">
             </div>
 
@@ -320,35 +397,9 @@
     </header>
 
     <div class="container">
-        <div id="formulasCard" class="formulas-card">
-            <div class="formulas-header">
-                <span>Award Formulas Reference</span>
-                <span style="font-size: 11px; font-weight: 400; color: #e5e7eb;">Active Turns fallback to 1 when 0 to avoid division by zero</span>
-            </div>
-            <table class="formulas-table">
-                <tbody>
-                    <tr>
-                        <th>Offensive MVP</th>
-                        <td>
-                            <div class="formula-expr">Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)</div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th>Defensive MVP</th>
-                        <td>
-                            <div class="formula-expr">Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)</div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th>Overall MVP</th>
-                        <td>
-                            <div class="formula-expr">((Offensive MVP Formula [Total Damage instead of Direct Damage] * 0.6 Weight) + (Defensive MVP Formula * 0.4 Weight)) * Battles Won</div>
-                            <div class="formula-sub">(((Direct KOs + (Total Damage / 100) + ((Total Damage / Active Turns) * 0.3)) * 0.6) + ((Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)) * 0.4)) * Battles Won</div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <div id="formulasCard" class="formulas-card"></div>
+
+        <div id="combinedMvpContainer" class="combined-mvp-wrapper"></div>
 
         <div id="awardsGrid" class="conferences-grid">
             <div class="status-msg">Loading award standings...</div>
@@ -407,7 +458,10 @@
                 const megaObj = monDict[targetMega];
 
                 megaObj.directKos = (megaObj.directKos || 0) + (baseObj.directKos || 0);
+                megaObj.indirectKos = (megaObj.indirectKos || 0) + (baseObj.indirectKos || 0);
                 megaObj.directDamage = (megaObj.directDamage || 0) + (baseObj.directDamage || 0);
+                megaObj.indirectDamage = (megaObj.indirectDamage || 0) + (baseObj.indirectDamage || 0);
+                megaObj.hazardDamage = (megaObj.hazardDamage || 0) + (baseObj.hazardDamage || 0);
                 megaObj.totalDamage = (megaObj.totalDamage || 0) + (baseObj.totalDamage || 0);
                 megaObj.activeTurns = (megaObj.activeTurns || 0) + (baseObj.activeTurns || 0);
                 megaObj.survived = (megaObj.survived || 0) + (baseObj.survived || 0);
@@ -544,7 +598,8 @@
                     },
                     {
                         sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon,
-                                     s.direct_kos, s.total_damage, s.direct_damage,
+                                     s.direct_kos, s.indirect_kos, s.total_damage, s.direct_damage,
+                                     s.indirect_damage, s.hazard_damage,
                                      s.hits_taken, s.damage_taken, s.damage_healed,
                                      s.active_turns, s.survived, s.battle_won
                               FROM match_pokemon_stats s
@@ -567,14 +622,17 @@
             }
         }
 
-        function computeOffensiveMvpScore(m) {
+        /* =========================================================
+           1. ORIGINAL SHEET FORMULAS
+           ========================================================= */
+        function computeSheetOffensive(m) {
             const turns = Math.max(1, Number(m.activeTurns || 0));
             const directKos = Number(m.directKos || 0);
             const directDmg = Number(m.directDamage || 0);
             return directKos + (directDmg / 100) + ((directDmg / turns) * 0.3);
         }
 
-        function computeDefensiveMvpScore(m) {
+        function computeSheetDefensive(m) {
             const survived = Number(m.survived || 0);
             const hitsTaken = Number(m.hitsTaken || 0);
             const dmgTaken = Number(m.damageTaken || 0);
@@ -582,16 +640,187 @@
             return survived + hitsTaken + ((dmgTaken + dmgHealed) / 100);
         }
 
-        function computeOverallMvpScore(m) {
+        function computeSheetOverallMvp(m) {
             const turns = Math.max(1, Number(m.activeTurns || 0));
             const directKos = Number(m.directKos || 0);
             const totalDmg = Number(m.totalDamage || 0);
             const battlesWon = Number(m.battlesWon || 0);
 
             const offensiveComponent = directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
-            const defensiveComponent = computeDefensiveMvpScore(m);
+            const defensiveComponent = computeSheetDefensive(m);
 
             return ((offensiveComponent * 0.6) + (defensiveComponent * 0.4)) * battlesWon;
+        }
+
+        /* =========================================================
+           2. BALANCED + SUPPORT & CROSS-CONFERENCE FORMULAS
+           ========================================================= */
+        function computeBalancedOffensive(m) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const brought = Math.max(1, Number(m.timesBrought || 0));
+            const directKos = Number(m.directKos || 0);
+            const directDmg = Number(m.directDamage || 0);
+
+            const baseImpact = directKos + (directDmg / 100) + ((directDmg / turns) * 0.3);
+            const perBattleEfficiency = ((directKos + (directDmg / 100)) / brought) * 2.0;
+            return baseImpact + perBattleEfficiency;
+        }
+
+        function computeBalancedDefensiveSupport(m) {
+            const brought = Math.max(1, Number(m.timesBrought || 0));
+            const survived = Number(m.survived || 0);
+            const hitsTaken = Number(m.hitsTaken || 0);
+            const dmgTaken = Number(m.damageTaken || 0);
+            const dmgHealed = Number(m.damageHealed || 0);
+            const hazardDmg = Number(m.hazardDamage || 0);
+            const indirectKos = Number(m.indirectKos || 0);
+            const indirectDmg = Number(m.indirectDamage || 0);
+
+            // Avoid double-counting hazard damage if indirect_damage already includes it
+            const nonHazardIndirectDmg = Math.max(0, indirectDmg - hazardDmg);
+
+            const durability = survived + (hitsTaken * 0.5) + ((dmgTaken + dmgHealed) / 100);
+            const supportDisruption = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
+            const survivalRateBonus = (survived / brought) * 4.0;
+
+            return durability + supportDisruption + survivalRateBonus;
+        }
+
+        function computeConferenceNormalizedMvp(candidates, mode) {
+            if (candidates.length === 0) return [];
+
+            // Compute raw offensive & defensive scores per candidate
+            const enriched = candidates.map(m => {
+                const rawOff = mode === 'sheet'
+                    ? (() => {
+                          const turns = Math.max(1, Number(m.activeTurns || 0));
+                          const directKos = Number(m.directKos || 0);
+                          const totalDmg = Number(m.totalDamage || 0);
+                          return directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
+                      })()
+                    : computeBalancedOffensive(m);
+
+                const rawDef = mode === 'sheet'
+                    ? computeSheetDefensive(m)
+                    : computeBalancedDefensiveSupport(m);
+
+                return { ...m, rawOff, rawDef };
+            });
+
+            if (mode === 'sheet') {
+                return enriched.map(m => ({
+                    ...m,
+                    mvpScore: computeSheetOverallMvp(m)
+                }));
+            }
+
+            // Z-score normalize Offense and Defense/Support within the conference
+            // so conferences with slightly different game counts or pacing sit on the exact same scale
+            const mean = (arr) => arr.reduce((s, v) => s + v, 0) / (arr.length || 1);
+            const stdDev = (arr, avg) => {
+                if (arr.length <= 1) return 1;
+                const variance = arr.reduce((s, v) => s + Math.pow(v - avg, 2), 0) / arr.length;
+                return Math.sqrt(variance) || 1;
+            };
+
+            const offVals = enriched.map(x => x.rawOff);
+            const defVals = enriched.map(x => x.rawDef);
+            const offMean = mean(offVals);
+            const defMean = mean(defVals);
+            const offSd = stdDev(offVals, offMean);
+            const defSd = stdDev(defVals, defMean);
+
+            return enriched.map(m => {
+                const zOff = (m.rawOff - offMean) / offSd;
+                const zDef = (m.rawDef - defMean) / defSd;
+
+                // Shift Z-scores to a positive 50-centered index (10 pts = 1 SD)
+                const offIndex = Math.max(0, 50 + (zOff * 10));
+                const defIndex = Math.max(0, 50 + (zDef * 10));
+
+                // 55% Offensive / 45% Defensive & Support blend
+                const twoWayRating = (offIndex * 0.55) + (defIndex * 0.45);
+
+                // Winning impact factor: rewards both total Battles Won and Win Rate
+                const brought = Math.max(1, Number(m.timesBrought || 0));
+                const wins = Number(m.battlesWon || 0);
+                const winRate = wins / brought;
+                const winMultiplier = (0.65 + (0.35 * winRate)) * (1 + Math.log1p(wins) * 0.35);
+
+                const mvpScore = wins > 0 ? twoWayRating * winMultiplier : 0;
+
+                return {
+                    ...m,
+                    offIndex,
+                    defIndex,
+                    mvpScore
+                };
+            });
+        }
+
+        function renderFormulaCard(mode) {
+            const card = document.getElementById('formulasCard');
+            if (!card) return;
+
+            if (mode === 'sheet') {
+                card.innerHTML = `
+                    <div class="formulas-header">
+                        <span>Award Formulas Reference &mdash; Original Sheet Formulas</span>
+                        <span style="font-size: 11px; font-weight: 400; color: #e5e7eb;">Active Turns fallback to 1 when 0</span>
+                    </div>
+                    <table class="formulas-table">
+                        <tbody>
+                            <tr>
+                                <th>Offensive POY</th>
+                                <td><div class="formula-expr">Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)</div></td>
+                            </tr>
+                            <tr>
+                                <th>Defensive POY</th>
+                                <td><div class="formula-expr">Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)</div></td>
+                            </tr>
+                            <tr>
+                                <th>Overall &amp; Combined MVP</th>
+                                <td>
+                                    <div class="formula-expr">((Offensive Formula [Total Damage] * 0.6) + (Defensive Formula * 0.4)) * Battles Won</div>
+                                    <div class="formula-sub">(((Direct KOs + (Total Damage / 100) + ((Total Damage / Active Turns) * 0.3)) * 0.6) + ((Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)) * 0.4)) * Battles Won</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                card.innerHTML = `
+                    <div class="formulas-header">
+                        <span>Award Formulas Reference &mdash; Balanced + Support &amp; Cross-Conference Mode</span>
+                        <span style="font-size: 11px; font-weight: 400; color: #e5e7eb;">Adjusts for efficiency, hazard/support utility, and conference normalization</span>
+                    </div>
+                    <table class="formulas-table">
+                        <tbody>
+                            <tr>
+                                <th>Offensive POY</th>
+                                <td>
+                                    <div class="formula-expr">Base Impact + Per-Battle Efficiency Bonus</div>
+                                    <div class="formula-sub">[Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)] + [((Direct KOs + (Direct Damage / 100)) / Times Brought) * 2.0]</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Defensive &amp; Support POY</th>
+                                <td>
+                                    <div class="formula-expr">Durability &amp; Recovery + Support &amp; Disruption + Survival Rate Bonus</div>
+                                    <div class="formula-sub">[Battles Survived + (Hits Taken * 0.5) + ((Damage Taken + Damage Healed) / 100)] + [(Hazard Damage / 100) + (Indirect KOs * 1.5) + (Other Indirect Damage / 150)] + [(Battles Survived / Times Brought) * 4.0]</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Combined Cross-Conf MVP</th>
+                                <td>
+                                    <div class="formula-expr">Conference-Normalized Two-Way Rating (55% Off / 45% Def+Support) * Winning Impact Multiplier</div>
+                                    <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.65 + 0.35 * WinRate) * (1 + ln(1 + Battles Won) * 0.35)</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+            }
         }
 
         function getConferenceBannerClass(confName) {
@@ -601,9 +830,20 @@
             return 'conf-banner-neutral';
         }
 
+        function getConferencePillClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'conf-pill-blaze';
+            if (lower.includes('volt')) return 'conf-pill-volt';
+            return 'conf-pill-neutral';
+        }
+
         function renderAwardsBoard() {
             const grid = document.getElementById('awardsGrid');
-            if (!grid) return;
+            const combinedContainer = document.getElementById('combinedMvpContainer');
+            if (!grid || !combinedContainer) return;
+
+            const mode = document.getElementById('formulaModeSelect')?.value || 'balanced';
+            renderFormulaCard(mode);
 
             const searchFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
             const topCountVal = document.getElementById('topCountSelect')?.value || '8';
@@ -636,9 +876,13 @@
                 if (!pDict[species]) {
                     pDict[species] = {
                         player,
+                        conference: conf,
                         species,
                         directKos: 0,
+                        indirectKos: 0,
                         directDamage: 0,
+                        indirectDamage: 0,
+                        hazardDamage: 0,
                         totalDamage: 0,
                         activeTurns: 0,
                         survived: 0,
@@ -652,7 +896,10 @@
 
                 const entry = pDict[species];
                 entry.directKos += Number(st.direct_kos || 0);
+                entry.indirectKos += Number(st.indirect_kos || 0);
                 entry.directDamage += Number(st.direct_damage || 0);
+                entry.indirectDamage += Number(st.indirect_damage || 0);
+                entry.hazardDamage += Number(st.hazard_damage || 0);
                 entry.totalDamage += Number(st.total_damage || 0);
                 entry.activeTurns += Number(st.active_turns || 0);
                 entry.survived += Number(st.survived || 0);
@@ -665,6 +912,7 @@
 
             const confNames = Array.from(confSet).sort((a, b) => a.localeCompare(b));
             if (confNames.length === 0) {
+                combinedContainer.innerHTML = '';
                 grid.innerHTML = '<div class="status-msg">No award data available for this season.</div>';
                 return;
             }
@@ -695,40 +943,52 @@
                 }).join('');
             };
 
-            grid.innerHTML = confNames.map(conf => {
+            let allCrossConfMvpCandidates = [];
+
+            const conferenceColumnsHTML = confNames.map(conf => {
                 const byPlayer = monsByConfAndPlayer[conf] || {};
                 Object.keys(byPlayer).forEach(player => {
                     mergeBaseIntoMegaForPlayer(byPlayer[player]);
                 });
 
-                let candidates = Object.values(byPlayer).flatMap(pDict => Object.values(pDict));
+                const allConfMons = Object.values(byPlayer).flatMap(pDict => Object.values(pDict));
 
-                if (searchFilter) {
-                    candidates = candidates.filter(m =>
-                        m.player.toLowerCase().includes(searchFilter) ||
-                        m.species.toLowerCase().includes(searchFilter)
-                    );
-                }
+                // Compute conference-normalized MVP scores across full conference roster BEFORE search filtering
+                // so Z-score standardization uses the true conference distribution
+                const confWithMvp = computeConferenceNormalizedMvp(allConfMons, mode);
+                allCrossConfMvpCandidates.push(...confWithMvp);
 
-                const offensiveList = candidates
-                    .map(m => ({ ...m, score: computeOffensiveMvpScore(m) }))
+                const matchesFilter = (m) =>
+                    !searchFilter ||
+                    m.player.toLowerCase().includes(searchFilter) ||
+                    m.species.toLowerCase().includes(searchFilter) ||
+                    conf.toLowerCase().includes(searchFilter);
+
+                const filteredCandidates = confWithMvp.filter(matchesFilter);
+
+                const offFn = mode === 'sheet' ? computeSheetOffensive : computeBalancedOffensive;
+                const defFn = mode === 'sheet' ? computeSheetDefensive : computeBalancedDefensiveSupport;
+
+                const offensiveList = filteredCandidates
+                    .map(m => ({ ...m, score: offFn(m) }))
                     .sort((a, b) => b.score - a.score || b.directKos - a.directKos || b.directDamage - a.directDamage);
 
-                const defensiveList = candidates
-                    .map(m => ({ ...m, score: computeDefensiveMvpScore(m) }))
+                const defensiveList = filteredCandidates
+                    .map(m => ({ ...m, score: defFn(m) }))
                     .sort((a, b) => b.score - a.score || b.survived - a.survived || b.hitsTaken - a.hitsTaken);
 
-                const overallMvpList = candidates
-                    .map(m => ({ ...m, score: computeOverallMvpScore(m) }))
+                const confMvpList = filteredCandidates
+                    .map(m => ({ ...m, score: m.mvpScore }))
                     .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
 
                 const bannerClass = getConferenceBannerClass(conf);
+                const defLabel = mode === 'sheet' ? 'Defensive POY' : 'Defensive & Support POY';
 
                 return `
                     <div class="conf-column">
                         <div class="conf-title-banner ${bannerClass}">
                             <span>${conf}</span>
-                            <span style="font-size:11px; font-weight:600; opacity:0.85;">${candidates.length} Eligible</span>
+                            <span style="font-size:11px; font-weight:600; opacity:0.85;">${filteredCandidates.length} Eligible</span>
                         </div>
 
                         <div class="award-section-header">
@@ -742,7 +1002,7 @@
                         </table>
 
                         <div class="award-section-header">
-                            <span>Defensive POY</span>
+                            <span>${defLabel}</span>
                             ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
                         </div>
                         <table class="contenders-table">
@@ -752,17 +1012,109 @@
                         </table>
 
                         <div class="award-section-header">
-                            <span>MVP</span>
+                            <span>Conference MVP</span>
                             ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
                         </div>
                         <table class="contenders-table">
                             <tbody>
-                                ${renderContenderRows(overallMvpList)}
+                                ${renderContenderRows(confMvpList)}
                             </tbody>
                         </table>
                     </div>
                 `;
             }).join('');
+
+            // Render Combined Cross-Conference MVP Leaderboard
+            const filteredCrossConf = allCrossConfMvpCandidates
+                .filter(m =>
+                    !searchFilter ||
+                    m.player.toLowerCase().includes(searchFilter) ||
+                    m.species.toLowerCase().includes(searchFilter) ||
+                    m.conference.toLowerCase().includes(searchFilter)
+                )
+                .sort((a, b) => b.mvpScore - a.mvpScore || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+            const combinedLimit = topCountVal === 'all' ? Infinity : Math.max(10, Number(topCountVal));
+            const combinedRowsHTML = filteredCrossConf.length === 0
+                ? `<tr><td colspan="${showScores ? 7 : 5}" style="text-align:center; color:#5f6368; padding:10px;">No matching MVP contenders</td></tr>`
+                : filteredCrossConf.slice(0, combinedLimit).map((item, idx) => {
+                      const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(item.species, 'color') : '';
+                      const spriteHtml = spriteUrl
+                          ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                          : '';
+                      const pillCls = getConferencePillClass(item.conference);
+                      const topCls = idx === 0 ? 'top-contender-row' : '';
+                      const recordStr = `${item.battlesWon}/${item.timesBrought} W`;
+
+                      const extraCols = showScores
+                          ? mode === 'balanced'
+                              ? `<td class="col-metric">${item.offIndex.toFixed(1)}</td>
+                                 <td class="col-metric">${item.defIndex.toFixed(1)}</td>
+                                 <td class="col-metric">${recordStr}</td>
+                                 <td class="col-score">${item.mvpScore.toFixed(2)}</td>`
+                              : `<td class="col-metric">${recordStr}</td>
+                                 <td class="col-score">${item.mvpScore.toFixed(2)}</td>`
+                          : `<td class="col-metric">${recordStr}</td>`;
+
+                      return `
+                          <tr class="${topCls}">
+                              <td class="col-rank">${idx + 1}</td>
+                              <td class="col-conf"><span class="conf-pill ${pillCls}">${item.conference}</span></td>
+                              <td class="col-player">${item.player}</td>
+                              <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
+                              ${extraCols}
+                          </tr>
+                      `;
+                  }).join('');
+
+            const combinedHeaders = showScores
+                ? mode === 'balanced'
+                    ? `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conf</th>
+                           <th class="col-player">Player</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric" title="Conference-Normalized Offensive Rating (50 = Conf Avg)">Off Idx</th>
+                           <th class="col-metric" title="Conference-Normalized Defensive & Support Rating (50 = Conf Avg)">Def/Sup Idx</th>
+                           <th class="col-metric">Win Record</th>
+                           <th class="col-score">Combined MVP</th>
+                       </tr>`
+                    : `<tr>
+                           <th class="col-rank">#</th>
+                           <th class="col-conf">Conf</th>
+                           <th class="col-player">Player</th>
+                           <th class="col-mon">Pokémon</th>
+                           <th class="col-metric">Win Record</th>
+                           <th class="col-score">MVP Score</th>
+                       </tr>`
+                : `<tr>
+                       <th class="col-rank">#</th>
+                       <th class="col-conf">Conf</th>
+                       <th class="col-player">Player</th>
+                       <th class="col-mon">Pokémon</th>
+                       <th class="col-metric">Win Record</th>
+                   </tr>`;
+
+            combinedContainer.innerHTML = `
+                <div class="combined-mvp-card">
+                    <div class="combined-mvp-banner">
+                        <span>Combined Cross-Conference MVP Leaderboard</span>
+                        <span style="font-size:11px; font-weight:600; opacity:0.9;">
+                            ${mode === 'balanced' ? 'Conference-Normalized Two-Way + Winning Impact' : 'Original Sheet Formula Ranking'}
+                        </span>
+                    </div>
+                    <table class="contenders-table">
+                        <thead>
+                            ${combinedHeaders}
+                        </thead>
+                        <tbody>
+                            ${combinedRowsHTML}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            grid.innerHTML = conferenceColumnsHTML;
         }
     </script>
 </body>
