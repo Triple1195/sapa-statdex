@@ -943,20 +943,81 @@
                 }).join('');
             };
 
-            let allCrossConfMvpCandidates = [];
-
-            const conferenceColumnsHTML = confNames.map(conf => {
+            const mergedMonsByConfAndPlayer = {};
+            confNames.forEach(conf => {
                 const byPlayer = monsByConfAndPlayer[conf] || {};
+                mergedMonsByConfAndPlayer[conf] = {};
                 Object.keys(byPlayer).forEach(player => {
                     mergeBaseIntoMegaForPlayer(byPlayer[player]);
+                    mergedMonsByConfAndPlayer[conf][player] = byPlayer[player];
                 });
+            });
 
+            // Aggregate Pokémon species stats across ALL conferences for Combined MVP,
+            // tracking every player and conference that used each Pokémon species.
+            const speciesCombinedMap = {};
+            confNames.forEach(conf => {
+                const byPlayer = mergedMonsByConfAndPlayer[conf] || {};
+                Object.entries(byPlayer).forEach(([player, pDict]) => {
+                    Object.values(pDict).forEach(m => {
+                        const sp = m.species;
+                        if (!speciesCombinedMap[sp]) {
+                            speciesCombinedMap[sp] = {
+                                species: sp,
+                                players: [],
+                                conferences: [],
+                                playerConfPairs: [],
+                                directKos: 0,
+                                indirectKos: 0,
+                                directDamage: 0,
+                                indirectDamage: 0,
+                                hazardDamage: 0,
+                                totalDamage: 0,
+                                activeTurns: 0,
+                                survived: 0,
+                                hitsTaken: 0,
+                                damageTaken: 0,
+                                damageHealed: 0,
+                                battlesWon: 0,
+                                timesBrought: 0
+                            };
+                        }
+                        const comb = speciesCombinedMap[sp];
+                        if (!comb.players.includes(player)) comb.players.push(player);
+                        if (!comb.conferences.includes(conf)) comb.conferences.push(conf);
+                        comb.playerConfPairs.push({ player, conf });
+
+                        comb.directKos += Number(m.directKos || 0);
+                        comb.indirectKos += Number(m.indirectKos || 0);
+                        comb.directDamage += Number(m.directDamage || 0);
+                        comb.indirectDamage += Number(m.indirectDamage || 0);
+                        comb.hazardDamage += Number(m.hazardDamage || 0);
+                        comb.totalDamage += Number(m.totalDamage || 0);
+                        comb.activeTurns += Number(m.activeTurns || 0);
+                        comb.survived += Number(m.survived || 0);
+                        comb.hitsTaken += Number(m.hitsTaken || 0);
+                        comb.damageTaken += Number(m.damageTaken || 0);
+                        comb.damageHealed += Number(m.damageHealed || 0);
+                        comb.battlesWon += Number(m.battlesWon || 0);
+                        comb.timesBrought += Number(m.timesBrought || 0);
+                    });
+                });
+            });
+
+            const allCombinedSpeciesList = Object.values(speciesCombinedMap);
+            const combinedScoredSpecies = computeConferenceNormalizedMvp(allCombinedSpeciesList, mode)
+                .map(item => ({
+                    ...item,
+                    score: item.mvpScore,
+                    playersDisplay: item.players.join(', ')
+                }))
+                .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+            const conferenceColumnsHTML = confNames.map(conf => {
+                const byPlayer = mergedMonsByConfAndPlayer[conf] || {};
                 const allConfMons = Object.values(byPlayer).flatMap(pDict => Object.values(pDict));
 
-                // Compute conference-normalized MVP scores across full conference roster BEFORE search filtering
-                // so Z-score standardization uses the true conference distribution
                 const confWithMvp = computeConferenceNormalizedMvp(allConfMons, mode);
-                allCrossConfMvpCandidates.push(...confWithMvp);
 
                 const matchesFilter = (m) =>
                     !searchFilter ||
@@ -1024,15 +1085,18 @@
                 `;
             }).join('');
 
-            // Render Combined Cross-Conference MVP Leaderboard
-            const filteredCrossConf = allCrossConfMvpCandidates
-                .filter(m =>
-                    !searchFilter ||
-                    m.player.toLowerCase().includes(searchFilter) ||
-                    m.species.toLowerCase().includes(searchFilter) ||
-                    m.conference.toLowerCase().includes(searchFilter)
-                )
-                .sort((a, b) => b.mvpScore - a.mvpScore || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+            // Render Combined Cross-Conference MVP Leaderboard (aggregating stats across all conferences & showing all users)
+            const filteredCrossConf = combinedScoredSpecies.filter(m =>
+                !searchFilter ||
+                m.playersDisplay.toLowerCase().includes(searchFilter) ||
+                m.species.toLowerCase().includes(searchFilter) ||
+                m.conferences.some(cf => cf.toLowerCase().includes(searchFilter))
+            );
+
+            const renderConfBadges = (confs) => confs.map(cf => {
+                const pillCls = getConferencePillClass(cf);
+                return `<span class="conf-pill ${pillCls}" style="margin-right:3px;">${cf}</span>`;
+            }).join('');
 
             const combinedLimit = topCountVal === 'all' ? Infinity : Math.max(10, Number(topCountVal));
             const combinedRowsHTML = filteredCrossConf.length === 0
@@ -1042,7 +1106,6 @@
                       const spriteHtml = spriteUrl
                           ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
                           : '';
-                      const pillCls = getConferencePillClass(item.conference);
                       const topCls = idx === 0 ? 'top-contender-row' : '';
                       const recordStr = `${item.battlesWon}/${item.timesBrought} W`;
 
@@ -1059,8 +1122,8 @@
                       return `
                           <tr class="${topCls}">
                               <td class="col-rank">${idx + 1}</td>
-                              <td class="col-conf"><span class="conf-pill ${pillCls}">${item.conference}</span></td>
-                              <td class="col-player">${item.player}</td>
+                              <td class="col-conf" style="width:auto; white-space:nowrap;">${renderConfBadges(item.conferences)}</td>
+                              <td class="col-player" style="width:auto;">${item.playersDisplay}</td>
                               <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
                               ${extraCols}
                           </tr>
@@ -1071,28 +1134,28 @@
                 ? mode === 'balanced'
                     ? `<tr>
                            <th class="col-rank">#</th>
-                           <th class="col-conf">Conf</th>
-                           <th class="col-player">Player</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
                            <th class="col-mon">Pokémon</th>
-                           <th class="col-metric" title="Conference-Normalized Offensive Rating (50 = Conf Avg)">Off Idx</th>
-                           <th class="col-metric" title="Conference-Normalized Defensive & Support Rating (50 = Conf Avg)">Def/Sup Idx</th>
-                           <th class="col-metric">Win Record</th>
+                           <th class="col-metric" title="Combined Offensive Rating (50 = Pool Avg)">Off Idx</th>
+                           <th class="col-metric" title="Combined Defensive & Support Rating (50 = Pool Avg)">Def/Sup Idx</th>
+                           <th class="col-metric">Combined W/G</th>
                            <th class="col-score">Combined MVP</th>
                        </tr>`
                     : `<tr>
                            <th class="col-rank">#</th>
-                           <th class="col-conf">Conf</th>
-                           <th class="col-player">Player</th>
+                           <th class="col-conf">Conferences</th>
+                           <th class="col-player">Players</th>
                            <th class="col-mon">Pokémon</th>
-                           <th class="col-metric">Win Record</th>
+                           <th class="col-metric">Combined W/G</th>
                            <th class="col-score">MVP Score</th>
                        </tr>`
                 : `<tr>
                        <th class="col-rank">#</th>
-                       <th class="col-conf">Conf</th>
-                       <th class="col-player">Player</th>
+                       <th class="col-conf">Conferences</th>
+                       <th class="col-player">Players</th>
                        <th class="col-mon">Pokémon</th>
-                       <th class="col-metric">Win Record</th>
+                       <th class="col-metric">Combined W/G</th>
                    </tr>`;
 
             combinedContainer.innerHTML = `
@@ -1100,7 +1163,7 @@
                     <div class="combined-mvp-banner">
                         <span>Combined Cross-Conference MVP Leaderboard</span>
                         <span style="font-size:11px; font-weight:600; opacity:0.9;">
-                            ${mode === 'balanced' ? 'Conference-Normalized Two-Way + Winning Impact' : 'Original Sheet Formula Ranking'}
+                            Aggregates Pokémon stats across conferences &amp; lists all players who used the Pokémon
                         </span>
                     </div>
                     <table class="contenders-table">
