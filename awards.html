@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -1209,17 +1209,18 @@
                           ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
                           : '';
                       const topCls = idx === 0 ? 'top-contender-row' : '';
-                      const recordStr = `${item.battlesWon}/${item.timesBrought} W`;
+                      const winPct = item.timesBrought > 0 ? ((item.battlesWon / item.timesBrought) * 100).toFixed(1) : '0.0';
+                      const recordStr = `${winPct}%`;
 
                       const extraCols = showScores
                           ? mode === 'balanced'
                               ? `<td class="col-metric">${item.offIndex.toFixed(1)}</td>
                                  <td class="col-metric">${item.defIndex.toFixed(1)}</td>
-                                 <td class="col-metric">${recordStr}</td>
+                                 <td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>
                                  <td class="col-score">${item.mvpScore.toFixed(2)}</td>`
-                              : `<td class="col-metric">${recordStr}</td>
+                              : `<td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>
                                  <td class="col-score">${item.mvpScore.toFixed(2)}</td>`
-                          : `<td class="col-metric">${recordStr}</td>`;
+                          : `<td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>`;
 
                       return `
                           <tr class="${topCls}">
@@ -1241,7 +1242,7 @@
                            <th class="col-mon">Pokémon</th>
                            <th class="col-metric" title="Combined Offensive Rating (50 = Pool Avg)">Off Idx</th>
                            <th class="col-metric" title="Combined Defensive & Support Rating (50 = Pool Avg)">Def/Sup Idx</th>
-                           <th class="col-metric">Combined W/G</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
                            <th class="col-score">Combined MVP</th>
                        </tr>`
                     : `<tr>
@@ -1249,7 +1250,7 @@
                            <th class="col-conf">Conferences</th>
                            <th class="col-player">Players</th>
                            <th class="col-mon">Pokémon</th>
-                           <th class="col-metric">Combined W/G</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
                            <th class="col-score">MVP Score</th>
                        </tr>`
                 : `<tr>
@@ -1257,7 +1258,7 @@
                        <th class="col-conf">Conferences</th>
                        <th class="col-player">Players</th>
                        <th class="col-mon">Pokémon</th>
-                       <th class="col-metric">Combined W/G</th>
+                       <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
                    </tr>`;
 
             combinedContainer.innerHTML = `
@@ -1303,15 +1304,16 @@
                               ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
                               : '';
                           const topCls = idx === 0 ? 'top-contender-row' : '';
-                          const recordStr = `${item.battlesWon}/${item.timesBrought} W`;
+                          const winPct = item.timesBrought > 0 ? ((item.battlesWon / item.timesBrought) * 100).toFixed(1) : '0.0';
+                          const recordStr = `${winPct}%`;
 
                           const roleCols = showScores
                               ? `<td class="col-metric">${item.offRole.toFixed(1)}</td>
                                  <td class="col-metric">${item.defRole.toFixed(1)}</td>
                                  <td class="col-metric">${item.supRole.toFixed(1)}</td>
-                                 <td class="col-metric">${recordStr}</td>
+                                 <td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>
                                  <td class="col-score">${item.allRoleScore.toFixed(2)}</td>`
-                              : `<td class="col-metric">${recordStr}</td>`;
+                              : `<td class="col-metric" title="${item.battlesWon} wins in ${item.timesBrought} games">${recordStr}</td>`;
 
                           return `
                               <tr class="${topCls}">
@@ -1333,7 +1335,7 @@
                            <th class="col-metric" title="Offense Role Contribution">Off Role</th>
                            <th class="col-metric" title="Defense Role Contribution (Durability & Survival)">Def Role</th>
                            <th class="col-metric" title="Support Role Contribution (Hazards, Indirect KOs & Chip)">Sup Role</th>
-                           <th class="col-metric">Combined W/G</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
                            <th class="col-score">All-Role Score</th>
                        </tr>`
                     : `<tr>
@@ -1341,7 +1343,7 @@
                            <th class="col-conf">Conferences</th>
                            <th class="col-player">Players</th>
                            <th class="col-mon">Pokémon</th>
-                           <th class="col-metric">Combined W/G</th>
+                           <th class="col-metric" title="Combined Win Percentage (Wins / Games Brought)">Win %</th>
                        </tr>`;
 
                 allRoleContainer.innerHTML = `
