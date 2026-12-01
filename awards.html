@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -624,8 +624,18 @@
             }
         }
 
+        function getWinPctMultiplier(m) {
+            const brought = Number(m.timesBrought || 0);
+            if (brought <= 0) return 1.0;
+            const wins = Number(m.battlesWon || 0);
+            const winRate = Math.max(0, Math.min(1, wins / brought));
+            // 0% -> 0.80x, 50% -> 1.00x, 100% -> 1.20x
+            return 0.80 + (0.40 * winRate);
+        }
+
         /* =========================================================
            1. ORIGINAL SHEET FORMULAS
+           ========================================================= */
            ========================================================= */
         function computeSheetOffensive(m) {
             const turns = Math.max(1, Number(m.activeTurns || 0));
@@ -665,7 +675,7 @@
 
             const baseImpact = directKos + (directDmg / 100) + ((directDmg / turns) * 0.3);
             const perBattleEfficiency = ((directKos + (directDmg / 100)) / brought) * 2.0;
-            return baseImpact + perBattleEfficiency;
+            return (baseImpact + perBattleEfficiency) * getWinPctMultiplier(m);
         }
 
         function computeBalancedDefensiveSupport(m) {
@@ -685,7 +695,7 @@
             const supportDisruption = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
             const survivalRateBonus = (survived / brought) * 4.0;
 
-            return durability + supportDisruption + survivalRateBonus;
+            return (durability + supportDisruption + survivalRateBonus) * getWinPctMultiplier(m);
         }
 
         function computeConferenceNormalizedMvp(candidates, mode) {
@@ -786,7 +796,7 @@
                 const supRole = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
                 const zeroSupPenalty = supRole <= 0 ? 0.65 : 1.0;
                 const rawSum = offRole + defRole + (supRole * 1.4) + (wins * 1.5);
-                const allRoleScore = Math.max(0, rawSum * zeroSupPenalty);
+                const allRoleScore = Math.max(0, rawSum * zeroSupPenalty * getWinPctMultiplier(m));
                 return { offRole, defRole, supRole, allRoleScore };
             }
 
@@ -827,10 +837,11 @@
                 zeroSupportMultiplier = 0.78 + (0.22 * supRole);
             }
 
+            const winPctMult = getWinPctMultiplier(m);
             const winBonus = wins * 1.0;
             const allRoleScore = Math.max(
                 0,
-                ((weightedRoleSum * closenessMultiplier) + winBonus) * zeroSupportMultiplier
+                (((weightedRoleSum * closenessMultiplier) + winBonus) * zeroSupportMultiplier) * winPctMult
             );
 
             return { offRole, defRole, supRole, allRoleScore };
@@ -877,29 +888,29 @@
                             <tr>
                                 <th>Offensive POY</th>
                                 <td>
-                                    <div class="formula-expr">Base Impact + Per-Battle Efficiency Bonus</div>
-                                    <div class="formula-sub">[Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)] + [((Direct KOs + (Direct Damage / 100)) / Times Brought) * 2.0]</div>
+                                    <div class="formula-expr">[Base Impact + Per-Battle Efficiency Bonus] * Win % Factor (0.80x–1.20x)</div>
+                                    <div class="formula-sub">{[Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)] + [((Direct KOs + (Direct Damage / 100)) / Times Brought) * 2.0]} * (0.80 + 0.40 * Win%)</div>
                                 </td>
                             </tr>
                             <tr>
                                 <th>Defensive &amp; Support POY</th>
                                 <td>
-                                    <div class="formula-expr">Durability &amp; Recovery + Support &amp; Disruption + Survival Rate Bonus</div>
-                                    <div class="formula-sub">[Battles Survived + (Hits Taken * 0.5) + ((Damage Taken + Damage Healed) / 100)] + [(Hazard Damage / 100) + (Indirect KOs * 1.5) + (Other Indirect Damage / 150)] + [(Battles Survived / Times Brought) * 4.0]</div>
+                                    <div class="formula-expr">[Durability &amp; Recovery + Support &amp; Disruption + Survival Rate Bonus] * Win % Factor (0.80x–1.20x)</div>
+                                    <div class="formula-sub">{[Battles Survived + (Hits Taken * 0.5) + ((Damage Taken + Damage Healed) / 100)] + [(Hazard Damage / 100) + (Indirect KOs * 1.5) + (Other Indirect Damage / 150)] + [(Battles Survived / Times Brought) * 4.0]} * (0.80 + 0.40 * Win%)</div>
                                 </td>
                             </tr>
                             <tr>
                                 <th>Combined Cross-Conf MVP</th>
                                 <td>
                                     <div class="formula-expr">Conference-Normalized Two-Way Rating (55% Off / 45% Def+Support) * Winning Impact Multiplier</div>
-                                    <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.65 + 0.35 * WinRate) * (1 + ln(1 + Battles Won) * 0.35)</div>
+                                    <div class="formula-sub">Each conference's Offensive &amp; Defensive/Support scores are Z-score standardized (50 + 10*Z) so conferences compare fairly on a unified scale, then multiplied by (0.65 + 0.35 * Win%) * (1 + ln(1 + Battles Won) * 0.35)</div>
                                 </td>
                             </tr>
                             <tr>
                                 <th>All-Role Contribution</th>
                                 <td>
-                                    <div class="formula-expr">[(Off + Def + 1.6*Sup) * Off/Def Closeness (0.90x–1.04x) + Win Bonus] * Zero-Sup Penalty (0.65x)</div>
-                                    <div class="formula-sub">Boosts Support weight (1.6x), uses a gentler Off/Def closeness range so big overall/support totals still shine, and keeps the 0.65x zero-support penalty</div>
+                                    <div class="formula-expr">[[(Off + Def + 1.6*Sup) * Off/Def Closeness (0.90x–1.04x) + Win Bonus] * Zero-Sup Penalty (0.65x)] * Win % Factor (0.80x–1.20x)</div>
+                                    <div class="formula-sub">Boosts Support weight (1.6x), uses a gentler Off/Def closeness range, applies the 0.65x zero-support penalty, and scales by (0.80 + 0.40 * Win%)</div>
                                 </td>
                             </tr>
                         </tbody>
