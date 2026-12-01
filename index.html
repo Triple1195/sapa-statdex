@@ -2843,14 +2843,7 @@
                 speciesMetaMap[sp] = { games: info.games, playersCount: info.players.size };
             });
 
-            if (selectedPokemonList.length === 0 && allSpecies.length > 0) {
-                const topDefaults = [...allSpecies]
-                    .sort((a, b) => (speciesMetaMap[b]?.games || 0) - (speciesMetaMap[a]?.games || 0) || a.localeCompare(b))
-                    .slice(0, 2);
-                selectedPokemonList = topDefaults;
-            } else {
-                selectedPokemonList = selectedPokemonList.filter(sp => allSpecies.includes(sp));
-            }
+            selectedPokemonList = selectedPokemonList.filter(sp => allSpecies.includes(sp));
 
             const chipsHtml = selectedPokemonList.map(sp => {
                 const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(sp, 'color') : '';
@@ -2894,7 +2887,7 @@
             `;
 
             if (selectedPokemonList.length === 0) {
-                container.innerHTML = toolbarHtml + '<div class="status-msg">No Pokémon available or selected for this filter.</div>';
+                container.innerHTML = toolbarHtml + '<div class="status-msg">No Pokémon selected — search above to view Pokémon stats.</div>';
                 return;
             }
 
