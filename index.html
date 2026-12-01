@@ -2729,7 +2729,93 @@
             pstatsDropdownHighlightIdx = -1;
             renderPokemonStats();
         }
+function computePokemonPresetScores(entry) {
+    const directKos = Number(entry.directKos || 0);
+    const indirectKos = Number(entry.indirectKos || 0);
+    const totalKos = directKos + indirectKos;
+    const totalDamage = Number(entry.totalDamage || 0);
+    const directDamage = Number(entry.directDamage || 0);
+    const activeTurns = Number(entry.activeTurns || 0);
+    const survived = Number(entry.survived || 0);
+    const hitsTaken = Number(entry.hitsTaken || 0);
+    const damageTaken = Number(entry.damageTaken || 0);
+    const damageHealed = Number(entry.damageHealed || 0);
+    const battlesWon = Number(entry.battlesWon || 0);
+    const timesBrought = Number(entry.timesBrought || 0);
 
+    const perTurnDmgBonus = activeTurns > 0 ? (totalDamage / activeTurns) * 0.3 : 0;
+    const offenseScore = (totalKos * 12) + (directKos * 4) + (totalDamage / 25) + (directDamage / 50) + perTurnDmgBonus;
+    const defenseScore = (survived * 10) + (hitsTaken * 2) + ((damageTaken + damageHealed) / 30) + (activeTurns * 0.5);
+    const overallScore = computeMvpScore(entry) + (offenseScore * 0.35) + (defenseScore * 0.35) + (battlesWon * 3) + (timesBrought * 1.5);
+
+    return { offenseScore, defenseScore, overallScore };
+}
+
+function addTopPresetPokemon(mode) {
+    const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
+    if (!allSpecies || allSpecies.length === 0) return;
+
+    const speciesTotals = {};
+    const speciesEntriesMap = {};
+    allSpecies.forEach(sp => {
+        speciesTotals[sp] = { games: 0, players: new Set() };
+        speciesEntriesMap[sp] = [];
+    });
+
+    confNames.forEach(conf => {
+        const byPlayer = confPlayerSpeciesMap[conf] || {};
+        Object.entries(byPlayer).forEach(([player, pDict]) => {
+            if (pDict) {
+                Object.entries(pDict).forEach(([sp, entry]) => {
+                    if (!speciesTotals[sp]) speciesTotals[sp] = { games: 0, players: new Set() };
+                    if (!speciesEntriesMap[sp]) speciesEntriesMap[sp] = [];
+                    speciesTotals[sp].games += Number(entry.timesBrought || 0);
+                    speciesTotals[sp].players.add(player);
+                    speciesEntriesMap[sp].push(entry);
+                });
+            }
+        });
+    });
+
+    const speciesScores = {};
+    Object.keys(speciesTotals).forEach(sp => {
+        const spSummary = summarizeStatsEntries(speciesEntriesMap[sp] || []);
+        const scores = computePokemonPresetScores(spSummary);
+        if (mode === 'offense') {
+            speciesScores[sp] = Number(scores.offenseScore || 0);
+        } else if (mode === 'defense') {
+            speciesScores[sp] = Number(scores.defenseScore || 0);
+        } else {
+            speciesScores[sp] = Number(scores.overallScore || 0);
+        }
+    });
+
+    const limit = mode === 'top10' ? 10 : 5;
+    const topList = [...allSpecies]
+        .sort((a, b) => {
+            const scoreA = Number(speciesScores[a] || 0);
+            const scoreB = Number(speciesScores[b] || 0);
+            if (scoreB !== scoreA) return scoreB - scoreA;
+            const gpA = Number(speciesTotals[a]?.games || 0);
+            const gpB = Number(speciesTotals[b]?.games || 0);
+            if (gpB !== gpA) return gpB - gpA;
+            return a.localeCompare(b);
+        })
+        .slice(0, limit);
+
+    topList.forEach(sp => {
+        if (!selectedPokemonList.some(s => s.toLowerCase() === sp.toLowerCase())) {
+            selectedPokemonList.push(sp);
+        }
+    });
+
+    const inputEl = document.getElementById('pstatsSearchInput');
+    const dropdownEl = document.getElementById('pstatsDropdown');
+    if (inputEl) inputEl.value = '';
+    if (dropdownEl) dropdownEl.classList.remove('open');
+    pstatsDropdownHighlightIdx = -1;
+    renderPokemonStats();
+}
         function addTopTenPokemon() {
             const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
             if (!allSpecies || allSpecies.length === 0) return;
@@ -3000,6 +3086,9 @@
                             <div id="pstatsDropdown" class="pstats-dropdown"></div>
                         </div>
                         <button type="button" class="pstats-btn-sm" onclick="addTopTenPokemon()">Top 10</button>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopPresetPokemon('offense')">Top 5 Offense</button>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopPresetPokemon('defense')">Top 5 Defense</button>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopPresetPokemon('overall')">Top 5 Overall</button>
                         ${selectedPokemonList.length > 0 ? `<button type="button" class="pstats-btn-sm" onclick="clearSelectedPokemon()">Clear All (${selectedPokemonList.length})</button>` : ''}
                     </div>
                     <div class="pstats-chips-row">
