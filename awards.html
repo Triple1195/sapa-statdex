@@ -790,7 +790,7 @@
                 return { offRole, defRole, supRole, allRoleScore };
             }
 
-            // Balanced mode: Offense, Defense, and Support roles
+            // Balanced mode: equal weight across Offense, Defense, and Support roles
             const offRole =
                 directKos +
                 (directDmg / 100) +
@@ -808,31 +808,27 @@
                 (indirectKos * 1.75) +
                 (nonHazardIndirectDmg / 140);
 
-            // Offense and Defense are weighted as primary pillars; Support has lighter weight
-            const weightedCoreSum = (offRole * 1.15) + (defRole * 1.15) + (supRole * 0.65);
+            // Equal 1.0x weight on Offense, Defense, and Support
+            const equalRoleSum = offRole + defRole + supRole;
 
-            // Closeness / balance focuses primarily on Offense vs. Defense being close together,
-            // with only a light nod toward Support so Support isn't forced to match Off/Def
+            // Closeness / balance focuses primarily on Offense vs. Defense being close together
             const maxOffDef = Math.max(offRole, defRole, 0.001);
             const minOffDef = Math.min(offRole, defRole);
             const offDefSpread = Math.max(0, Math.min(1, (maxOffDef - minOffDef) / maxOffDef));
-            const offDefCloseness = 0.82 + (0.28 * (1 - offDefSpread)); // 0.82 (gap) to 1.10 (close Off & Def)
+            const closenessMultiplier = 0.82 + (0.28 * (1 - offDefSpread)); // 0.82 (gap) to 1.10 (close Off & Def)
 
-            const supLightNod = supRole > 0 ? Math.min(1.06, 1.0 + (supRole * 0.015)) : 1.0;
-            const closenessMultiplier = offDefCloseness * supLightNod;
-
-            // Lighter penalty for zero (or near-zero) support contribution
+            // Mild penalty for zero (or near-zero) support contribution
             let zeroSupportMultiplier = 1.0;
             if (supRole <= 0.001) {
-                zeroSupportMultiplier = 0.85; // mild penalty for 0 support
+                zeroSupportMultiplier = 0.85;
             } else if (supRole < 1.0) {
-                zeroSupportMultiplier = 0.92 + (0.08 * supRole); // gentle ramp up to 1.0
+                zeroSupportMultiplier = 0.92 + (0.08 * supRole);
             }
 
             const winBonus = wins * 1.0;
             const allRoleScore = Math.max(
                 0,
-                ((weightedCoreSum * closenessMultiplier) + winBonus) * zeroSupportMultiplier
+                ((equalRoleSum * closenessMultiplier) + winBonus) * zeroSupportMultiplier
             );
 
             return { offRole, defRole, supRole, allRoleScore };
@@ -900,8 +896,8 @@
                             <tr>
                                 <th>All-Role Contribution</th>
                                 <td>
-                                    <div class="formula-expr">[(1.15*Off + 1.15*Def + 0.65*Sup) * Off/Def Closeness + Win Bonus] * Light Zero-Sup Penalty (0.85x)</div>
-                                    <div class="formula-sub">Prioritizes Offense and Defense being close together with lighter Support weight and a mild 0.85x zero-support penalty</div>
+                                    <div class="formula-expr">[(Off + Def + Sup) * Off/Def Closeness + Win Bonus] * Light Zero-Sup Penalty (0.85x)</div>
+                                    <div class="formula-sub">Equal weight across Off, Def, and Sup while prioritizing Offense and Defense being close together with a mild 0.85x zero-support penalty</div>
                                 </td>
                             </tr>
                         </tbody>
