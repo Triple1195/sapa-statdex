@@ -784,11 +784,13 @@
                 const offRole = directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
                 const defRole = survived + hitsTaken + ((dmgTaken + dmgHealed) / 100);
                 const supRole = (hazardDmg / 100) + (indirectKos * 1.5) + (nonHazardIndirectDmg / 150);
-                const allRoleScore = offRole + defRole + supRole + (wins * 1.5);
+                const zeroSupPenalty = supRole <= 0 ? 0.65 : 1.0;
+                const rawSum = offRole + defRole + supRole + (wins * 1.5);
+                const allRoleScore = Math.max(0, rawSum * zeroSupPenalty);
                 return { offRole, defRole, supRole, allRoleScore };
             }
 
-            // Balanced mode: explicitly balances Offense, Defense, and Support roles
+            // Balanced mode: Offense, Defense, and Support roles
             const offRole =
                 directKos +
                 (directDmg / 100) +
@@ -806,15 +808,30 @@
                 (indirectKos * 1.75) +
                 (nonHazardIndirectDmg / 140);
 
-            // Reward multi-role versatility slightly so true all-around contributors rise
-            const activeRolesCount =
-                (offRole >= 4 ? 1 : 0) +
-                (defRole >= 4 ? 1 : 0) +
-                (supRole >= 1.5 ? 1 : 0);
-            const versatilityBonus = activeRolesCount >= 3 ? 2.5 : (activeRolesCount === 2 ? 1.0 : 0);
-            const winBonus = wins * 1.25;
+            const baseRoleSum = offRole + defRole + supRole;
 
-            const allRoleScore = offRole + defRole + supRole + versatilityBonus + winBonus;
+            // Balance / Closeness factor across Off, Def, and Sup:
+            // Closer values (low spread relative to max) yield a higher balance multiplier (up to 1.25x),
+            // while lopsided/one-dimensional profiles get pulled down.
+            const maxRole = Math.max(offRole, defRole, supRole, 0.001);
+            const minRole = Math.min(offRole, defRole, supRole);
+            const spreadRatio = Math.max(0, Math.min(1, (maxRole - minRole) / maxRole));
+            const closenessMultiplier = 0.72 + (0.53 * (1 - spreadRatio)); // range: 0.72 (lopsided) to 1.25 (even)
+
+            // Penalty for zero (or near-zero) support contribution
+            let zeroSupportMultiplier = 1.0;
+            if (supRole <= 0.001) {
+                zeroSupportMultiplier = 0.55; // heavy penalty for 0 support contribution
+            } else if (supRole < 1.0) {
+                zeroSupportMultiplier = 0.78 + (0.22 * supRole); // smooth ramp up to 1.0 at supRole >= 1
+            }
+
+            const winBonus = wins * 1.0;
+            const allRoleScore = Math.max(
+                0,
+                ((baseRoleSum * closenessMultiplier) + winBonus) * zeroSupportMultiplier
+            );
+
             return { offRole, defRole, supRole, allRoleScore };
         }
 
@@ -880,8 +897,8 @@
                             <tr>
                                 <th>All-Role Contribution</th>
                                 <td>
-                                    <div class="formula-expr">Offense Role + Defense Role + Support Role + Multi-Role Versatility &amp; Win Bonus</div>
-                                    <div class="formula-sub">Combines direct offensive output/efficiency, tanking/recovery/survival defense, and hazards/indirect KO/chip support into a single all-around role contribution score</div>
+                                    <div class="formula-expr">[(Offense + Defense + Support) * Role Closeness Multiplier + Win Bonus] * Zero-Support Penalty</div>
+                                    <div class="formula-sub">Rewards Off, Def, and Sup scores being close in magnitude (low max-to-min spread) and applies a 0.55x penalty when Support is 0</div>
                                 </td>
                             </tr>
                         </tbody>
