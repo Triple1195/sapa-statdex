@@ -1,0 +1,782 @@
+with open('index.html', 'r') as f:
+    base_html = f.read()
+
+# Extract head styles and body/script parts or construct clean standalone awards.html
+# Let's inspect what helper.js and config.js expect so awards.html uses the exact same Turso connection,
+# player_aliases comma/normalized loading, and base-to-Mega merging.
+
+awards_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seasonal Awards & MVP Contenders - Pokémon Draft League</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --accent-blue: #1a73e8;
+            --text-main: #202124;
+            --text-muted: #5f6368;
+            --border-color: #dadce0;
+            --grid-line: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 100px 24px;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.65rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(60, 64, 67, 0.15);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: #188038;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .filter-group label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        select, input {
+            background-color: #fff;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.35rem 0.65rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-toggle {
+            background-color: #f1f3f4;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-toggle.active {
+            background-color: #e6f4ea;
+            color: #137333;
+            border-color: #188038;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.25rem;
+        }
+
+        /* Formulas Reference Panel */
+        .formulas-card {
+            background: var(--card-bg);
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            margin-bottom: 1.75rem;
+            overflow: hidden;
+        }
+
+        .formulas-header {
+            background: #202124;
+            color: #ffffff;
+            padding: 0.55rem 1rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .formulas-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .formulas-table th,
+        .formulas-table td {
+            border: 1px solid #d1d5db;
+            padding: 6px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .formulas-table th {
+            background: #f1f3f4;
+            font-weight: 700;
+            width: 190px;
+        }
+
+        .formula-expr {
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 11.5px;
+            color: #111827;
+        }
+
+        .formula-sub {
+            margin-top: 3px;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 11px;
+            color: #4b5563;
+        }
+
+        /* Conferences Side-by-Side Layout */
+        .conferences-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 1100px) {
+            .conferences-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .conf-column {
+            background: var(--card-bg);
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow: hidden;
+        }
+
+        .conf-title-banner {
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 800;
+            border-bottom: 1px solid #9ca3af;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .conf-banner-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .conf-banner-volt {
+            background-color: #00ffff;
+            color: #000000;
+        }
+
+        .conf-banner-neutral {
+            background-color: #d1d5db;
+            color: #111827;
+        }
+
+        .award-section-header {
+            background-color: #b7b7b7;
+            color: #000000;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-top: 1px solid #9ca3af;
+            border-bottom: 1px solid #9ca3af;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .contenders-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .contenders-table th,
+        .contenders-table td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 5px 10px;
+            text-align: left;
+        }
+
+        .contenders-table tr:nth-child(even) td {
+            background-color: #fafafa;
+        }
+
+        .contenders-table tr:hover td {
+            background-color: #f1f3f4;
+        }
+
+        .col-rank {
+            width: 34px;
+            color: #5f6368;
+            font-weight: 600;
+            text-align: center !important;
+        }
+
+        .col-player {
+            width: 155px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .col-mon {
+            font-weight: 500;
+            color: #1f2937;
+        }
+
+        .col-score {
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: #188038;
+            white-space: nowrap;
+        }
+
+        .top-contender-row td.col-rank {
+            background-color: #fce8b2;
+            color: #202124;
+        }
+
+        .mon-cell-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mini-sprite {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            vertical-align: middle;
+        }
+
+        .status-msg {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2rem;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Seasonal Awards &amp; MVP Contenders</h1>
+
+        <div class="header-controls">
+            <div class="filter-group">
+                <label for="seasonSelect">Season:</label>
+                <select id="seasonSelect" onchange="loadAwardsData()">
+                    <option value="">Loading...</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="topCountSelect">Show Top:</label>
+                <select id="topCountSelect" onchange="renderAwardsBoard()">
+                    <option value="8" selected>8 Contenders</option>
+                    <option value="5">5 Contenders</option>
+                    <option value="10">10 Contenders</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="playerSearch">Filter Player:</label>
+                <input type="text" id="playerSearch" placeholder="Player or Pokémon..." onkeyup="renderAwardsBoard()">
+            </div>
+
+            <button id="toggleScoresBtn" class="btn-toggle active" onclick="toggleScores()">Scores: Shown</button>
+            <button id="toggleFormulasBtn" class="btn-toggle active" onclick="toggleFormulas()">Formulas: Shown</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="formulasCard" class="formulas-card">
+            <div class="formulas-header">
+                <span>Award Formulas Reference</span>
+                <span style="font-size: 11px; font-weight: 400; color: #e5e7eb;">Active Turns fallback to 1 when 0 to avoid division by zero</span>
+            </div>
+            <table class="formulas-table">
+                <tbody>
+                    <tr>
+                        <th>Offensive MVP</th>
+                        <td>
+                            <div class="formula-expr">Direct KOs + (Direct Damage / 100) + ((Direct Damage / Active Turns) * 0.3)</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Defensive MVP</th>
+                        <td>
+                            <div class="formula-expr">Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Overall MVP</th>
+                        <td>
+                            <div class="formula-expr">((Offensive MVP Formula [Total Damage instead of Direct Damage] * 0.6 Weight) + (Defensive MVP Formula * 0.4 Weight)) * Battles Won</div>
+                            <div class="formula-sub">(((Direct KOs + (Total Damage / 100) + ((Total Damage / Active Turns) * 0.3)) * 0.6) + ((Battles Survived + Hits Taken + ((Damage Taken + Damage Healed) / 100)) * 0.4)) * Battles Won</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="awardsGrid" class="conferences-grid">
+            <div class="status-msg">Loading award standings...</div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="helper.js"></script>
+
+    <script>
+        let rawMatches = [];
+        let rawStats = [];
+        let showScores = true;
+
+        window.playerAliasesMap = {};
+        window.displayToTagMap = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initAwardsApp();
+        });
+
+        function toggleScores() {
+            showScores = !showScores;
+            const btn = document.getElementById('toggleScoresBtn');
+            btn.classList.toggle('active', showScores);
+            btn.textContent = showScores ? 'Scores: Shown' : 'Scores: Hidden';
+            renderAwardsBoard();
+        }
+
+        function toggleFormulas() {
+            const card = document.getElementById('formulasCard');
+            const btn = document.getElementById('toggleFormulasBtn');
+            const isHidden = card.style.display === 'none';
+            card.style.display = isHidden ? '' : 'none';
+            btn.classList.toggle('active', isHidden);
+            btn.textContent = isHidden ? 'Formulas: Shown' : 'Formulas: Hidden';
+        }
+
+        function mergeBaseIntoMegaForPlayer(monDict) {
+            const allSpecies = Object.keys(monDict);
+            const megaSpeciesList = allSpecies.filter(sp => sp.includes('-Mega'));
+
+            const baseToMegas = {};
+            megaSpeciesList.forEach(megaSp => {
+                const baseSp = megaSp.split('-Mega')[0];
+                if (!baseToMegas[baseSp]) baseToMegas[baseSp] = [];
+                baseToMegas[baseSp].push(megaSp);
+            });
+
+            Object.entries(baseToMegas).forEach(([baseSp, megas]) => {
+                if (!monDict[baseSp]) return;
+
+                megas.sort();
+                const targetMega = megas[0];
+                const baseObj = monDict[baseSp];
+                const megaObj = monDict[targetMega];
+
+                megaObj.directKos = (megaObj.directKos || 0) + (baseObj.directKos || 0);
+                megaObj.directDamage = (megaObj.directDamage || 0) + (baseObj.directDamage || 0);
+                megaObj.totalDamage = (megaObj.totalDamage || 0) + (baseObj.totalDamage || 0);
+                megaObj.activeTurns = (megaObj.activeTurns || 0) + (baseObj.activeTurns || 0);
+                megaObj.survived = (megaObj.survived || 0) + (baseObj.survived || 0);
+                megaObj.hitsTaken = (megaObj.hitsTaken || 0) + (baseObj.hitsTaken || 0);
+                megaObj.damageTaken = (megaObj.damageTaken || 0) + (baseObj.damageTaken || 0);
+                megaObj.damageHealed = (megaObj.damageHealed || 0) + (baseObj.damageHealed || 0);
+                megaObj.battlesWon = (megaObj.battlesWon || 0) + (baseObj.battlesWon || 0);
+                megaObj.timesBrought = (megaObj.timesBrought || 0) + (baseObj.timesBrought || 0);
+
+                delete monDict[baseSp];
+            });
+        }
+
+        async function tursoQuery(statements) {
+            if (
+                typeof TURSO_DB_URL === 'undefined' ||
+                typeof TURSO_READONLY_TOKEN === 'undefined' ||
+                TURSO_READONLY_TOKEN.includes("YOUR_READ_ONLY_TOKEN")
+            ) {
+                document.getElementById('awardsGrid').innerHTML =
+                    '<div class="status-msg" style="color:#d93025;">Please configure your Turso read-only credentials in config.js.</div>';
+                return null;
+            }
+
+            const httpUrl = TURSO_DB_URL.replace('libsql://', 'https://');
+            const response = await fetch(`${httpUrl}/v2/pipeline`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${TURSO_READONLY_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    requests: statements.map(s => ({
+                        type: 'execute',
+                        stmt: {
+                            sql: s.sql,
+                            args: s.args
+                                ? s.args.map(arg => ({
+                                      type: typeof arg === 'number' ? 'integer' : 'text',
+                                      value: String(arg)
+                                  }))
+                                : []
+                        }
+                    }))
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Database query failed');
+
+            return data.results.map(res => {
+                if (res.type === 'error') throw new Error(res.error.message);
+                const cols = res.response.result.cols.map(c => c.name);
+                return res.response.result.rows.map(row => {
+                    const obj = {};
+                    cols.forEach((col, idx) => {
+                        obj[col] = row[idx].value;
+                    });
+                    return obj;
+                });
+            });
+        }
+
+        async function initAwardsApp() {
+            try {
+                const normalizeAliasTag = (val) =>
+                    String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+                const aliasResult = await tursoQuery([
+                    { sql: "SELECT display_name, showdown_tag FROM player_aliases" }
+                ]);
+                if (aliasResult && aliasResult[0]) {
+                    aliasResult[0].forEach(row => {
+                        const disp = (row.display_name || '').trim();
+                        const rawTags = String(row.showdown_tag || '').split(',');
+                        rawTags.forEach((rawTag, idx) => {
+                            const cleanTag = rawTag.trim();
+                            const normTag = normalizeAliasTag(cleanTag);
+                            if (disp && normTag) {
+                                window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
+                                window.playerAliasesMap[normTag] = disp;
+                                if (idx === 0) {
+                                    window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                                }
+                            }
+                        });
+                    });
+                }
+
+                const seasonResult = await tursoQuery([
+                    { sql: "SELECT season FROM seasons ORDER BY season DESC" }
+                ]);
+                if (!seasonResult) return;
+
+                const seasons = seasonResult[0] || [];
+                const seasonSelect = document.getElementById('seasonSelect');
+                seasonSelect.innerHTML = '';
+
+                if (seasons.length === 0) {
+                    seasonSelect.innerHTML = '<option value="">No seasons found</option>';
+                    document.getElementById('awardsGrid').innerHTML =
+                        '<div class="status-msg">No seasons found in database.</div>';
+                    return;
+                }
+
+                seasons.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.season;
+                    opt.textContent = `Season ${s.season}`;
+                    seasonSelect.appendChild(opt);
+                });
+
+                await loadAwardsData();
+            } catch (err) {
+                console.error("Failed to initialize awards page:", err);
+                document.getElementById('awardsGrid').innerHTML =
+                    `<div class="status-msg" style="color:#d93025;">Error loading data: ${err.message}</div>`;
+            }
+        }
+
+        async function loadAwardsData() {
+            const season = document.getElementById('seasonSelect').value;
+            if (!season) return;
+
+            try {
+                const results = await tursoQuery([
+                    {
+                        sql: `SELECT m.match_id, m.conference, m.week, m.player_1, m.player_2,
+                                     g.game_number, g.game_id, g.winner, g.turns
+                              FROM matches m
+                              LEFT JOIN match_games g ON m.match_id = g.match_id
+                              WHERE m.season = ?`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon,
+                                     s.direct_kos, s.total_damage, s.direct_damage,
+                                     s.hits_taken, s.damage_taken, s.damage_healed,
+                                     s.active_turns, s.survived, s.battle_won
+                              FROM match_pokemon_stats s
+                              JOIN match_games g ON s.game_id = g.game_id
+                              JOIN matches m ON g.match_id = m.match_id
+                              WHERE m.season = ?`,
+                        args: [season]
+                    }
+                ]);
+
+                if (!results) return;
+                rawMatches = results[0] || [];
+                rawStats = results[1] || [];
+
+                renderAwardsBoard();
+            } catch (err) {
+                console.error("Failed to load awards season data:", err);
+                document.getElementById('awardsGrid').innerHTML =
+                    `<div class="status-msg" style="color:#d93025;">Error loading season data: ${err.message}</div>`;
+            }
+        }
+
+        function computeOffensiveMvpScore(m) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const directKos = Number(m.directKos || 0);
+            const directDmg = Number(m.directDamage || 0);
+            return directKos + (directDmg / 100) + ((directDmg / turns) * 0.3);
+        }
+
+        function computeDefensiveMvpScore(m) {
+            const survived = Number(m.survived || 0);
+            const hitsTaken = Number(m.hitsTaken || 0);
+            const dmgTaken = Number(m.damageTaken || 0);
+            const dmgHealed = Number(m.damageHealed || 0);
+            return survived + hitsTaken + ((dmgTaken + dmgHealed) / 100);
+        }
+
+        function computeOverallMvpScore(m) {
+            const turns = Math.max(1, Number(m.activeTurns || 0));
+            const directKos = Number(m.directKos || 0);
+            const totalDmg = Number(m.totalDamage || 0);
+            const battlesWon = Number(m.battlesWon || 0);
+
+            const offensiveComponent = directKos + (totalDmg / 100) + ((totalDmg / turns) * 0.3);
+            const defensiveComponent = computeDefensiveMvpScore(m);
+
+            return ((offensiveComponent * 0.6) + (defensiveComponent * 0.4)) * battlesWon;
+        }
+
+        function getConferenceBannerClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'conf-banner-blaze';
+            if (lower.includes('volt')) return 'conf-banner-volt';
+            return 'conf-banner-neutral';
+        }
+
+        function renderAwardsBoard() {
+            const grid = document.getElementById('awardsGrid');
+            if (!grid) return;
+
+            const searchFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+            const topCountVal = document.getElementById('topCountSelect')?.value || '8';
+            const limit = topCountVal === 'all' ? Infinity : Number(topCountVal);
+
+            const playerToConf = {};
+            const confSet = new Set();
+
+            rawMatches.forEach(m => {
+                const conf = m.conference ? String(m.conference).trim() : 'Main';
+                confSet.add(conf);
+                if (m.player_1) playerToConf[getDisplayName(m.player_1)] = conf;
+                if (m.player_2) playerToConf[getDisplayName(m.player_2)] = conf;
+            });
+
+            const monsByConfAndPlayer = {};
+
+            rawStats.forEach(st => {
+                const player = getDisplayName(st.player);
+                const conf = playerToConf[player] || 'Main';
+                confSet.add(conf);
+
+                if (!monsByConfAndPlayer[conf]) monsByConfAndPlayer[conf] = {};
+                if (!monsByConfAndPlayer[conf][player]) monsByConfAndPlayer[conf][player] = {};
+
+                const pDict = monsByConfAndPlayer[conf][player];
+                const species = st.pokemon;
+                if (!species) return;
+
+                if (!pDict[species]) {
+                    pDict[species] = {
+                        player,
+                        species,
+                        directKos: 0,
+                        directDamage: 0,
+                        totalDamage: 0,
+                        activeTurns: 0,
+                        survived: 0,
+                        hitsTaken: 0,
+                        damageTaken: 0,
+                        damageHealed: 0,
+                        battlesWon: 0,
+                        timesBrought: 0
+                    };
+                }
+
+                const entry = pDict[species];
+                entry.directKos += Number(st.direct_kos || 0);
+                entry.directDamage += Number(st.direct_damage || 0);
+                entry.totalDamage += Number(st.total_damage || 0);
+                entry.activeTurns += Number(st.active_turns || 0);
+                entry.survived += Number(st.survived || 0);
+                entry.hitsTaken += Number(st.hits_taken || 0);
+                entry.damageTaken += Number(st.damage_taken || 0);
+                entry.damageHealed += Number(st.damage_healed || 0);
+                entry.battlesWon += Number(st.battle_won || 0);
+                entry.timesBrought += 1;
+            });
+
+            const confNames = Array.from(confSet).sort((a, b) => a.localeCompare(b));
+            if (confNames.length === 0) {
+                grid.innerHTML = '<div class="status-msg">No award data available for this season.</div>';
+                return;
+            }
+
+            const renderContenderRows = (rows) => {
+                if (rows.length === 0) {
+                    return `<tr><td colspan="${showScores ? 4 : 3}" style="text-align:center; color:#5f6368; padding:8px;">No matching contenders</td></tr>`;
+                }
+
+                return rows.slice(0, limit).map((item, idx) => {
+                    const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(item.species, 'color') : '';
+                    const spriteHtml = spriteUrl
+                        ? `<img src="${spriteUrl}" class="mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                        : '';
+                    const scoreCell = showScores
+                        ? `<td class="col-score">${item.score.toFixed(2)}</td>`
+                        : '';
+                    const topCls = idx === 0 ? 'top-contender-row' : '';
+
+                    return `
+                        <tr class="${topCls}">
+                            <td class="col-rank">${idx + 1}</td>
+                            <td class="col-player">${item.player}</td>
+                            <td class="col-mon"><span class="mon-cell-wrap">${spriteHtml}<span>${item.species}</span></span></td>
+                            ${scoreCell}
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            grid.innerHTML = confNames.map(conf => {
+                const byPlayer = monsByConfAndPlayer[conf] || {};
+                Object.keys(byPlayer).forEach(player => {
+                    mergeBaseIntoMegaForPlayer(byPlayer[player]);
+                });
+
+                let candidates = Object.values(byPlayer).flatMap(pDict => Object.values(pDict));
+
+                if (searchFilter) {
+                    candidates = candidates.filter(m =>
+                        m.player.toLowerCase().includes(searchFilter) ||
+                        m.species.toLowerCase().includes(searchFilter)
+                    );
+                }
+
+                const offensiveList = candidates
+                    .map(m => ({ ...m, score: computeOffensiveMvpScore(m) }))
+                    .sort((a, b) => b.score - a.score || b.directKos - a.directKos || b.directDamage - a.directDamage);
+
+                const defensiveList = candidates
+                    .map(m => ({ ...m, score: computeDefensiveMvpScore(m) }))
+                    .sort((a, b) => b.score - a.score || b.survived - a.survived || b.hitsTaken - a.hitsTaken);
+
+                const overallMvpList = candidates
+                    .map(m => ({ ...m, score: computeOverallMvpScore(m) }))
+                    .sort((a, b) => b.score - a.score || b.battlesWon - a.battlesWon || b.totalDamage - a.totalDamage);
+
+                const bannerClass = getConferenceBannerClass(conf);
+
+                return `
+                    <div class="conf-column">
+                        <div class="conf-title-banner ${bannerClass}">
+                            <span>${conf}</span>
+                            <span style="font-size:11px; font-weight:600; opacity:0.85;">${candidates.length} Eligible</span>
+                        </div>
+
+                        <div class="award-section-header">
+                            <span>Offensive POY</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(offensiveList)}
+                            </tbody>
+                        </table>
+
+                        <div class="award-section-header">
+                            <span>Defensive POY</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(defensiveList)}
+                            </tbody>
+                        </table>
+
+                        <div class="award-section-header">
+                            <span>MVP</span>
+                            ${showScores ? '<span style="font-size:10.5px; font-weight:600;">Score</span>' : ''}
+                        </div>
+                        <table class="contenders-table">
+                            <tbody>
+                                ${renderContenderRows(overallMvpList)}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
+"""
+
+with open('awards.html', 'w') as f:
+    f.write(awards_html)
+
+print("Successfully generated awards.html")
