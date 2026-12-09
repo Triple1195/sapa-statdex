@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Recap - Pokémon Draft League</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --accent-blue: #1a73e8;
+            --text-main: #202124;
+            --text-muted: #5f6368;
+            --border-color: #dadce0;
+            --grid-line: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 100px 24px;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.6rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(60,64,67,0.15);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: #188038;
+        }
+
+        .header-center-group {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .header-filters {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .header-filter-group label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .nav-back {
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .nav-back:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        select, input {
+            background-color: #fff;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.85rem;
+        }
+
+        .status-msg {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .pstats-btn-sm {
+            background-color: #f1f3f4;
+            color: #202124;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .pstats-btn-sm:hover {
+            background-color: #e8eaed;
+        }
+
+        .pstats-banner-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .pstats-banner-volt {
+            background-color: #00ffff;
+            color: #000000;
+        }
+
+        .pstats-banner-neutral {
+            background-color: #d1d5db;
+            color: #111827;
+        }
+
+        
+        .wrecap-pbp-toggle {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .wrecap-pbp-box {
+            margin-top: 8px;
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .wrecap-pbp-game-title {
+            font-weight: 800;
+            color: #202124;
+            margin: 6px 0 4px 0;
+            font-size: 12px;
+        }
+
+        .wrecap-pbp-game-title:first-child {
+            margin-top: 0;
+        }
+
+        .wrecap-pbp-events {
+            margin: 0 0 6px 18px;
+            padding: 0;
+        }
+
+        .wrecap-pbp-events li {
+            margin-bottom: 2px;
+        }
+
+        .wrecap-pbp-meta {
+            color: #5f6368;
+            font-size: 11px;
+            font-style: italic;
+        }
+
+        /* Weekly Recap Styles */
+        .wrecap-toolbar {
+            background: var(--card-bg);
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .wrecap-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .wrecap-week-card {
+            background: #ffffff;
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            margin-bottom: 22px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow: hidden;
+        }
+
+        .wrecap-week-header {
+            background: linear-gradient(90deg, #1f2937 0%, #374151 100%);
+            color: #ffffff;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 14.5px;
+        }
+
+        .wrecap-body {
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            line-height: 1.55;
+            font-size: 13px;
+            color: #202124;
+        }
+
+        .wrecap-lead {
+            background: #f8f9fa;
+            border-left: 4px solid #188038;
+            padding: 10px 12px;
+            border-radius: 0 4px 4px 0;
+            font-size: 13px;
+        }
+
+        .wrecap-highlights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .wrecap-stat-pill-card {
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 8px 10px;
+        }
+
+        .wrecap-stat-pill-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #5f6368;
+            letter-spacing: 0.4px;
+            margin-bottom: 3px;
+        }
+
+        .wrecap-stat-pill-val {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #202124;
+        }
+
+        .wrecap-conf-block {
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .wrecap-conf-title {
+            padding: 6px 10px;
+            font-weight: 800;
+            font-size: 12.5px;
+            border-bottom: 1px solid #bdc1c6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .wrecap-match-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .wrecap-match-item {
+            padding: 9px 12px;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        .wrecap-match-item:last-child {
+            border-bottom: none;
+        }
+
+        .wrecap-match-headline {
+            font-weight: 700;
+            color: #1a73e8;
+            margin-bottom: 3px;
+            font-size: 12.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Weekly Recap</h1>
+
+        <div class="header-center-group">
+            <div class="header-filters">
+                <div class="header-filter-group">
+                    <label for="seasonSelect">Select Season:</label>
+                    <select id="seasonSelect" onchange="loadSeasonalData()">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+
+                <div class="header-filter-group">
+                    <label for="weekSelect">Filter Week:</label>
+                    <select id="weekSelect" onchange="renderWeeklyRecap()">
+                        <option value="all">All Weeks</option>
+                    </select>
+                </div>
+
+                <div class="header-filter-group">
+                    <label for="playerSearch">Search Player:</label>
+                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderWeeklyRecap()">
+                </div>
+            </div>
+        </div>
+
+        <a href="index.html" class="nav-back">&larr; Back to Analytics Hub</a>
+    </header>
+
+    <div class="container">
+        <div id="weeklyRecapContainer">
+            <div class="status-msg">Loading weekly recap...</div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="helper.js"></script>
+
+    <script>
+        let rawMatches = [];
+        let rawStats = [];
+
+        window.playerAliasesMap = {};
+        window.displayToTagMap = {};
+
+        window.addEventListener('DOMContentLoaded', () => { initApp(); });
+
+        async function tursoQuery(statements) {
+            if (typeof TURSO_DB_URL === 'undefined' || typeof TURSO_READONLY_TOKEN === 'undefined' || TURSO_READONLY_TOKEN.includes("YOUR_READ_ONLY_TOKEN")) {
+                document.getElementById('weeklyRecapContainer').innerHTML = '<div class="status-msg" style="color:#d93025;">Please configure your Turso read-only credentials in config.js.</div>';
+                return null;
+            }
+
+            const httpUrl = TURSO_DB_URL.replace('libsql://', 'https://');
+            const response = await fetch(`${httpUrl}/v2/pipeline`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${TURSO_READONLY_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    requests: statements.map(s => ({
+                        type: 'execute',
+                        stmt: {
+                            sql: s.sql,
+                            args: s.args ? s.args.map(arg => ({ type: typeof arg === 'number' ? 'integer' : 'text', value: String(arg) })) : []
+                        }
+                    }))
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Database query failed');
+
+            return data.results.map(res => {
+                if (res.type === 'error') throw new Error(res.error.message);
+                const cols = res.response.result.cols.map(c => c.name);
+                return res.response.result.rows.map(row => {
+                    let obj = {};
+                    cols.forEach((col, idx) => { obj[col] = row[idx].value; });
+                    return obj;
+                });
+            });
+        }
+
+        async function initApp() {
+            try {
+                const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+                const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
+                if (aliasResult && aliasResult[0]) {
+                    aliasResult[0].forEach(row => {
+                        const disp = (row.display_name || '').trim();
+                        const rawTags = String(row.showdown_tag || '').split(',');
+                        rawTags.forEach((rawTag, idx) => {
+                            const cleanTag = rawTag.trim();
+                            const normTag = normalizeAliasTag(cleanTag);
+                            if (disp && normTag) {
+                                window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
+                                window.playerAliasesMap[normTag] = disp;
+                                if (idx === 0) {
+                                    window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                                }
+                            }
+                        });
+                    });
+                }
+
+                const results = await tursoQuery([{ sql: "SELECT season FROM seasons ORDER BY season DESC" }]);
+                if (!results) return;
+
+                const seasons = results[0];
+                const seasonSelect = document.getElementById('seasonSelect');
+                seasonSelect.innerHTML = '';
+
+                if (!seasons || seasons.length === 0) {
+                    seasonSelect.innerHTML = '<option value="">No seasons found</option>';
+                    return;
+                }
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const requestedSeason = urlParams.get('season');
+
+                seasons.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.season;
+                    opt.innerText = `Season ${s.season}`;
+                    if (requestedSeason && String(s.season) === String(requestedSeason)) {
+                        opt.selected = true;
+                    }
+                    seasonSelect.appendChild(opt);
+                });
+
+                loadSeasonalData();
+            } catch (err) {
+                console.error("Initialization error:", err);
+                document.getElementById('weeklyRecapContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error initializing Weekly Recap: ${err.message}</div>`;
+            }
+        }
+
+        async function loadSeasonalData() {
+            const season = document.getElementById('seasonSelect').value;
+            if (!season) return;
+
+            try {
+                const results = await tursoQuery([
+                    {
+                        sql: `SELECT m.match_id, m.conference, m.week, m.player_1, m.player_2, 
+                                     g.game_number, g.game_id, g.replay_url, g.winner, g.turns 
+                              FROM matches m 
+                              LEFT JOIN match_games g ON m.match_id = g.match_id 
+                              WHERE m.season = ? 
+                              ORDER BY m.week ASC, m.conference ASC, m.match_id ASC, g.game_number ASC`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon, s.nickname, s.faint_type, s.faint_source, s.faint_move,
+                                     s.direct_kos, s.indirect_kos, s.self_kos, s.total_damage, s.direct_damage, s.indirect_damage,
+                                     s.hazard_damage, s.hits_taken, s.damage_taken, s.damage_healed, s.active_turns, s.survived, s.fainted, s.battle_won
+                              FROM match_pokemon_stats s
+                              JOIN match_games g ON s.game_id = g.game_id
+                              JOIN matches m ON g.match_id = m.match_id
+                              WHERE m.season = ?`,
+                        args: [season]
+                    }
+                ]);
+
+                if (!results) return;
+
+                rawMatches = results[0] || [];
+                rawStats = results[1] || [];
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const requestedWeek = urlParams.get('week');
+
+                const weeks = [...new Set(rawMatches.map(m => m.week))].sort((a, b) => a - b);
+                const weekSelect = document.getElementById('weekSelect');
+                weekSelect.innerHTML = '<option value="all">All Weeks</option>';
+                weeks.forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w;
+                    opt.innerText = `Week ${w}`;
+                    if (requestedWeek && String(w) === String(requestedWeek)) {
+                        opt.selected = true;
+                    }
+                    weekSelect.appendChild(opt);
+                });
+
+                renderWeeklyRecap();
+            } catch (err) {
+                console.error("Error loading seasonal data:", err);
+                document.getElementById('weeklyRecapContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error loading seasonal data: ${err.message}</div>`;
+            }
+        }
+
+        function getConfBannerClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'pstats-banner-blaze';
+            if (lower.includes('volt')) return 'pstats-banner-volt';
+            return 'pstats-banner-neutral';
+        }
+
+
+        const replayJsonCache = {};
+        const replayParsedCache = {};
+        const replayErrorCache = {};
+        const openPlayByPlayMatches = new Set();
+
+        function buildReplayJsonUrl(replayUrl) {
+            if (!replayUrl) return '';
+            const trimmed = String(replayUrl).trim();
+            if (!trimmed) return '';
+
+            if (/\.json(\?|#|$)/i.test(trimmed)) {
+                return trimmed;
+            }
+
+            const clean = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '');
+            if (/^https?:\/\/replay\.pokemonshowdown\.com\/[^/]+$/i.test(clean)) {
+                return `${clean}.json`;
+            }
+            return `${clean}.json`;
+        }
+
+        function cleanShowdownSpeciesName(raw) {
+            if (!raw) return 'Unknown';
+            let name = String(raw).split(',')[0].trim();
+            return name || 'Unknown';
+        }
+
+        function parseShowdownLogToPlayByPlay(logText, p1Alias, p2Alias) {
+            const lines = String(logText || '').split(/\r?\n/);
+            const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
+            const slotByPlayerLower = {};
+            if (p1Alias) slotByPlayerLower[p1Alias.toLowerCase()] = 'p1';
+            if (p2Alias) slotByPlayerLower[p2Alias.toLowerCase()] = 'p2';
+
+            let currentTurn = 0;
+            const events = [];
+            const leads = { p1: null, p2: null };
+
+            const resolvePlayerName = (slot) => {
+                if (slot === 'p1') return playersBySlot.p1;
+                if (slot === 'p2') return playersBySlot.p2;
+                return slot || 'Player';
+            };
+
+            const parseActor = (actorToken) => {
+                // e.g. "p1a: Zapdos" or "p2: Corviknight"
+                const m = String(actorToken || '').match(/^(p[12])[a-z]?:\s*(.+)$/);
+                if (!m) return { slot: null, nick: actorToken || '' };
+                return { slot: m[1], nick: m[2].trim() };
+            };
+
+            for (const rawLine of lines) {
+                if (!rawLine || !rawLine.startsWith('|')) continue;
+                const parts = rawLine.slice(1).split('|');
+                const cmd = parts[0];
+
+                if (cmd === 'player') {
+                    const slot = parts[1];
+                    const rawName = (parts[2] || '').trim();
+                    if ((slot === 'p1' || slot === 'p2') && rawName) {
+                        const mapped = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
+                        playersBySlot[slot] = mapped;
+                        slotByPlayerLower[rawName.toLowerCase()] = slot;
+                        slotByPlayerLower[mapped.toLowerCase()] = slot;
+                    }
+                } else if (cmd === 'turn') {
+                    currentTurn = Number(parts[1] || 0);
+                } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
+                    const actor = parseActor(parts[1]);
+                    const species = cleanShowdownSpeciesName(parts[2]);
+                    const pName = resolvePlayerName(actor.slot);
+                    if (actor.slot && !leads[actor.slot]) {
+                        leads[actor.slot] = `${pName}'s ${species}`;
+                    }
+                    if (currentTurn > 0 && cmd !== 'replace') {
+                        events.push({
+                            turn: currentTurn,
+                            text: `T${currentTurn}: ${pName} sent out ${species}.`
+                        });
+                    }
+                } else if (cmd === '-mega') {
+                    const actor = parseActor(parts[1]);
+                    const megaStone = (parts[3] || parts[2] || '').trim();
+                    const pName = resolvePlayerName(actor.slot);
+                    events.push({
+                        turn: currentTurn,
+                        text: `${currentTurn > 0 ? `T${currentTurn}: ` : ''}${pName}'s ${actor.nick} Mega Evolved${megaStone ? ` (${megaStone})` : ''}!`
+                    });
+                } else if (cmd === '-terastallize') {
+                    const actor = parseActor(parts[1]);
+                    const teraType = (parts[2] || '').trim();
+                    const pName = resolvePlayerName(actor.slot);
+                    events.push({
+                        turn: currentTurn,
+                        text: `${currentTurn > 0 ? `T${currentTurn}: ` : ''}${pName}'s ${actor.nick} Terastallized into ${teraType}!`
+                    });
+                } else if (cmd === 'faint') {
+                    const actor = parseActor(parts[1]);
+                    const pName = resolvePlayerName(actor.slot);
+                    events.push({
+                        turn: currentTurn,
+                        text: `${currentTurn > 0 ? `T${currentTurn}: ` : ''}${pName}'s ${actor.nick} fainted!`
+                    });
+                } else if (cmd === 'win') {
+                    const rawWinner = (parts[1] || '').trim();
+                    const mappedWinner = typeof getDisplayName === 'function' ? getDisplayName(rawWinner) : rawWinner;
+                    events.push({
+                        turn: currentTurn,
+                        text: `Result: ${mappedWinner} won the game${currentTurn ? ` on Turn ${currentTurn}` : ''}.`
+                    });
+                }
+            }
+
+            // Filter to high-signal moments: Megas, Teras, KOs, and Result (plus a concise turn summary)
+            const keyEvents = events.filter(ev =>
+                ev.text.includes('fainted!') ||
+                ev.text.includes('Mega Evolved') ||
+                ev.text.includes('Terastallized') ||
+                ev.text.startsWith('Result:')
+            );
+
+            return {
+                p1Name: playersBySlot.p1,
+                p2Name: playersBySlot.p2,
+                leads: `${leads.p1 || 'Unknown'} vs. ${leads.p2 || 'Unknown'}`,
+                totalTurns: currentTurn,
+                keyEvents: keyEvents.slice(0, 40),
+                allEvents: events
+            };
+        }
+
+        async function fetchAndParseReplay(game) {
+            const jsonUrl = buildReplayJsonUrl(game.replay_url);
+            if (!jsonUrl) {
+                throw new Error('No replay URL available for this game.');
+            }
+            if (replayParsedCache[jsonUrl]) {
+                return { parsed: replayParsedCache[jsonUrl], jsonUrl };
+            }
+
+            let data = replayJsonCache[jsonUrl];
+            if (!data) {
+                const resp = await fetch(jsonUrl);
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status} fetching replay JSON`);
+                }
+                data = await resp.json();
+                replayJsonCache[jsonUrl] = data;
+            }
+
+            const logText = data && (data.log || data.battlelog || '');
+            if (!logText) {
+                throw new Error('Replay JSON did not contain a battle log.');
+            }
+
+            const parsed = parseShowdownLogToPlayByPlay(
+                logText,
+                getDisplayName(game.player_1),
+                getDisplayName(game.player_2)
+            );
+            replayParsedCache[jsonUrl] = parsed;
+            return { parsed, jsonUrl };
+        }
+
+        async function togglePlayByPlay(matchId, showAllTurns = false) {
+            const key = String(matchId);
+            const boxEl = document.getElementById(`pbp-box-${key}`);
+            if (!boxEl) return;
+
+            if (!showAllTurns && openPlayByPlayMatches.has(key) && boxEl.dataset.mode !== 'all') {
+                openPlayByPlayMatches.delete(key);
+                boxEl.style.display = 'none';
+                boxEl.innerHTML = '';
+                return;
+            }
+
+            openPlayByPlayMatches.add(key);
+            boxEl.dataset.mode = showAllTurns ? 'all' : 'key';
+            boxEl.style.display = 'block';
+            boxEl.innerHTML = '<div class="wrecap-pbp-meta">Fetching replay JSON and parsing play-by-play...</div>';
+
+            const matchGroup = rawMatches.filter(m => String(m.match_id) === key && m.game_number);
+            matchGroup.sort((a, b) => Number(a.game_number) - Number(b.game_number));
+
+            if (matchGroup.length === 0) {
+                boxEl.innerHTML = '<div class="wrecap-pbp-meta">No games with replay URLs found for this match.</div>';
+                return;
+            }
+
+            const sections = [];
+            for (const g of matchGroup) {
+                const gLabel = `Game ${g.game_number}`;
+                if (!g.replay_url) {
+                    sections.push(`<div class="wrecap-pbp-game-title">${gLabel}</div><div class="wrecap-pbp-meta">No replay URL logged.</div>`);
+                    continue;
+                }
+                try {
+                    const { parsed, jsonUrl } = await fetchAndParseReplay(g);
+                    const list = showAllTurns ? parsed.allEvents : parsed.keyEvents;
+                    const itemsHtml = list.length > 0
+                        ? `<ul class="wrecap-pbp-events">${list.map(ev => `<li>${ev.text}</li>`).join('')}</ul>`
+                        : '<div class="wrecap-pbp-meta">No major play-by-play events detected in log.</div>';
+
+                    sections.push(`
+                        <div class="wrecap-pbp-game-title">
+                            ${gLabel} &mdash; Leads: ${parsed.leads} (${parsed.totalTurns || g.turns || '?'} turns)
+                            <span class="wrecap-pbp-meta"> &middot; <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">JSON</a></span>
+                        </div>
+                        ${itemsHtml}
+                    `);
+                } catch (err) {
+                    const fallbackJsonUrl = buildReplayJsonUrl(g.replay_url);
+                    sections.push(`
+                        <div class="wrecap-pbp-game-title">${gLabel}</div>
+                        <div class="wrecap-pbp-meta" style="color:#d93025;">
+                            Could not load replay JSON (${err.message}).
+                            ${fallbackJsonUrl ? `<a href="${fallbackJsonUrl}" target="_blank" rel="noopener noreferrer">Open JSON URL</a>` : ''}
+                        </div>
+                    `);
+                }
+            }
+
+            boxEl.innerHTML = sections.join('');
+        }
+
+        function copyWeeklyRecapText(weekKey) {
+            const targetId = weekKey === 'all' ? 'weeklyRecapContainer' : `wrecap-week-${weekKey}`;
+            const el = document.getElementById(targetId);
+            if (!el) return;
+
+            const clone = el.cloneNode(true);
+            clone.querySelectorAll('button, select, .wrecap-toolbar').forEach(n => n.remove());
+            const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Weekly recap copied to clipboard!');
+                }).catch(() => {
+                    prompt('Copy weekly recap text below:', text);
+                });
+            } else {
+                prompt('Copy weekly recap text below:', text);
+            }
+        }
+
+        function renderWeeklyRecap() {
+            const container = document.getElementById('weeklyRecapContainer');
+            if (!container) return;
+
+            const season = document.getElementById('seasonSelect')?.value || '';
+            const headerWeekFilter = document.getElementById('weekSelect')?.value || 'all';
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+
+            const matchGroups = {};
+            rawMatches.forEach(m => {
+                if (!matchGroups[m.match_id]) {
+                    matchGroups[m.match_id] = { info: m, games: [] };
+                }
+                if (m.game_number) {
+                    matchGroups[m.match_id].games.push(m);
+                }
+            });
+
+            const allMatchList = Object.values(matchGroups).filter(mg => mg.info && mg.info.player_1 && mg.info.player_2);
+            if (allMatchList.length === 0) {
+                container.innerHTML = '<div class="status-msg">No match data available to generate a weekly recap.</div>';
+                return;
+            }
+
+            const statsByGameId = {};
+            rawStats.forEach(st => {
+                const gid = String(st.game_id || '');
+                if (!statsByGameId[gid]) statsByGameId[gid] = [];
+                statsByGameId[gid].push(st);
+            });
+
+            const availableWeeks = [...new Set(allMatchList.map(mg => String(mg.info.week)))].sort((a, b) => Number(a) - Number(b));
+            const targetWeeks = headerWeekFilter === 'all'
+                ? availableWeeks
+                : availableWeeks.filter(w => w === String(headerWeekFilter));
+
+            const toolbarHtml = `
+                <div class="wrecap-toolbar">
+                    <div class="wrecap-controls">
+                        <strong style="font-size:13px; color:#202124;">Season ${season} Weekly Recap</strong>
+                        <span style="font-size:12px; color:#5f6368;">
+                            ${headerWeekFilter === 'all' ? `Showing all ${targetWeeks.length} weeks` : `Filtered to Week ${headerWeekFilter}`}
+                            ${playerFilter ? ` &middot; Player filter: "${playerFilter}"` : ''}
+                        </span>
+                    </div>
+                    <div class="wrecap-controls">
+                        <button type="button" class="pstats-btn-sm" onclick="copyWeeklyRecapText('all')">Copy All Visible Recaps</button>
+                    </div>
+                </div>
+            `;
+
+            if (targetWeeks.length === 0) {
+                container.innerHTML = toolbarHtml + '<div class="status-msg">No matches found for the selected week filter.</div>';
+                return;
+            }
+
+            const weekBlocksHtml = targetWeeks.map(wk => {
+                const weekMatches = allMatchList.filter(mg => String(mg.info.week) === wk);
+                const visibleMatches = weekMatches.filter(mg => {
+                    if (!playerFilter) return true;
+                    const p1 = getDisplayName(mg.info.player_1).toLowerCase();
+                    const p2 = getDisplayName(mg.info.player_2).toLowerCase();
+                    return p1.includes(playerFilter) || p2.includes(playerFilter);
+                });
+
+                if (visibleMatches.length === 0) return '';
+
+                let completedSets = 0;
+                let totalGamesPlayed = 0;
+                let totalWeekTurns = 0;
+                let longestGame = null;
+                let shortestGame = null;
+                const weekMonMap = {};
+                const weekPlayerHazard = {};
+                const confBuckets = {};
+
+                visibleMatches.forEach(mg => {
+                    const info = mg.info;
+                    const conf = info.conference ? String(info.conference).trim() : 'Main';
+                    if (!confBuckets[conf]) confBuckets[conf] = [];
+
+                    const p1 = getDisplayName(info.player_1);
+                    const p2 = getDisplayName(info.player_2);
+
+                    let p1Wins = 0;
+                    let p2Wins = 0;
+                    const gameSummaries = [];
+
+                    mg.games.sort((a, b) => Number(a.game_number) - Number(b.game_number)).forEach(g => {
+                        const wDisp = getDisplayName(g.winner);
+                        const turns = Number(g.turns || 0);
+                        if (wDisp) {
+                            totalGamesPlayed++;
+                            if (wDisp.toLowerCase() === p1.toLowerCase()) p1Wins++;
+                            else if (wDisp.toLowerCase() === p2.toLowerCase()) p2Wins++;
+                        }
+                        if (turns > 0) {
+                            totalWeekTurns += turns;
+                            const label = `${p1} vs. ${p2} (G${g.game_number})`;
+                            if (!longestGame || turns > longestGame.turns) longestGame = { turns, label };
+                            if (!shortestGame || turns < shortestGame.turns) shortestGame = { turns, label };
+                        }
+
+                        const gStats = statsByGameId[String(g.game_id)] || [];
+                        let gTopMon = null;
+                        gStats.forEach(st => {
+                            const stPlayerDisp = getDisplayName(st.player);
+                            const sp = st.pokemon || 'Unknown';
+                            const dKos = Number(st.direct_kos || 0);
+                            const iKos = Number(st.indirect_kos || 0);
+                            const totKos = dKos + iKos;
+                            const totDmg = Number(st.total_damage || 0);
+                            const hazDmg = Number(st.hazard_damage || 0);
+                            const takenDmg = Number(st.damage_taken || 0);
+                            const healedDmg = Number(st.damage_healed || 0);
+                            const surv = Number(st.survived || 0);
+
+                            if (!weekPlayerHazard[stPlayerDisp]) weekPlayerHazard[stPlayerDisp] = 0;
+                            weekPlayerHazard[stPlayerDisp] += hazDmg;
+
+                            const key = `${stPlayerDisp}::${sp}`;
+                            if (!weekMonMap[key]) {
+                                weekMonMap[key] = {
+                                    player: stPlayerDisp,
+                                    species: sp,
+                                    kos: 0,
+                                    directKos: 0,
+                                    damage: 0,
+                                    hazardDamage: 0,
+                                    tanked: 0,
+                                    survived: 0,
+                                    games: 0
+                                };
+                            }
+                            weekMonMap[key].kos += totKos;
+                            weekMonMap[key].directKos += dKos;
+                            weekMonMap[key].damage += totDmg;
+                            weekMonMap[key].hazardDamage += hazDmg;
+                            weekMonMap[key].tanked += (takenDmg + healedDmg);
+                            weekMonMap[key].survived += surv;
+                            weekMonMap[key].games += 1;
+
+                            if (!gTopMon || totKos > gTopMon.kos || (totKos === gTopMon.kos && totDmg > gTopMon.damage)) {
+                                gTopMon = { player: stPlayerDisp, species: sp, kos: totKos, damage: totDmg };
+                            }
+                        });
+
+                        if (wDisp) {
+                            const monNote = gTopMon && (gTopMon.kos > 0 || gTopMon.damage > 0)
+                                ? ` (${gTopMon.player}'s ${gTopMon.species}: ${gTopMon.kos} KOs, ${gTopMon.damage}% dmg)`
+                                : '';
+                            gameSummaries.push(`G${g.game_number}: ${wDisp} won${turns ? ` in ${turns}t` : ''}${monNote}`);
+                        }
+                    });
+
+                    let headline = '';
+                    let narrative = '';
+                    if (p1Wins === 0 && p2Wins === 0) {
+                        headline = `${p1} vs. ${p2} — Match Pending`;
+                        narrative = `No completed games have been logged yet for this Week ${wk} matchup.`;
+                    } else {
+                        completedSets++;
+                        const p1WonSet = p1Wins > p2Wins;
+                        const winner = p1WonSet ? p1 : p2;
+                        const loser = p1WonSet ? p2 : p1;
+                        const wScore = Math.max(p1Wins, p2Wins);
+                        const lScore = Math.min(p1Wins, p2Wins);
+                        const marginPhrase = lScore === 0
+                            ? `swept ${loser} ${wScore}-${lScore}`
+                            : `edged out ${loser} in a ${wScore}-${lScore} series`;
+
+                        headline = `${winner} def. ${loser} (${wScore}-${lScore})`;
+                        narrative = `${winner} ${marginPhrase}. ${gameSummaries.join('; ')}.`;
+                    }
+
+                    const hasReplayUrl = mg.games.some(g => g.replay_url && String(g.replay_url).trim() !== '');
+                    confBuckets[conf].push({ matchId: mg.info.match_id, hasReplayUrl, headline, narrative });
+                });
+
+                const weekMons = Object.values(weekMonMap);
+                const topSlayer = [...weekMons].sort((a, b) => b.kos - a.kos || b.damage - a.damage)[0];
+                const topDamageDealer = [...weekMons].sort((a, b) => b.damage - a.damage || b.kos - a.kos)[0];
+                const topWall = [...weekMons].sort((a, b) => b.tanked - a.tanked || b.survived - a.survived)[0];
+                const topHazardEntry = Object.entries(weekPlayerHazard).sort((a, b) => b[1] - a[1])[0];
+
+                const leadSentence = completedSets > 0
+                    ? `Week ${wk} featured ${completedSets} completed ${completedSets === 1 ? 'series' : 'series'} across ${totalGamesPlayed} logged ${totalGamesPlayed === 1 ? 'game' : 'games'} (${totalWeekTurns} total turns). ` +
+                      (topSlayer && topSlayer.kos > 0
+                        ? `${topSlayer.player}'s ${topSlayer.species} led the week in knockouts with ${topSlayer.kos} KOs and ${topSlayer.damage}% total damage dealt.`
+                        : '')
+                    : `Week ${wk} currently has ${visibleMatches.length} scheduled ${visibleMatches.length === 1 ? 'matchup' : 'matchups'} awaiting results.`;
+
+                const confNames = Object.keys(confBuckets).sort((a, b) => a.localeCompare(b));
+                const confSectionsHtml = confNames.map(conf => {
+                    const bannerCls = getConfBannerClass(conf);
+                    const itemsHtml = confBuckets[conf].map(item => `
+                        <li class="wrecap-match-item">
+                            <div class="wrecap-match-headline">${item.headline}</div>
+                            <div>${item.narrative}</div>
+                            ${item.hasReplayUrl ? `
+                                <div class="wrecap-pbp-toggle">
+                                    <button type="button" class="pstats-btn-sm" onclick="togglePlayByPlay('${item.matchId}', false)">Play-by-Play (Key Moments)</button>
+                                    <button type="button" class="pstats-btn-sm" onclick="togglePlayByPlay('${item.matchId}', true)">Full Turn Log</button>
+                                </div>
+                                <div id="pbp-box-${item.matchId}" class="wrecap-pbp-box" style="display:none;"></div>
+                            ` : ''}
+                        </li>
+                    `).join('');
+
+                    return `
+                        <div class="wrecap-conf-block">
+                            <div class="wrecap-conf-title ${bannerCls}">
+                                <span>Conference ${conf}</span>
+                                <span>${confBuckets[conf].length} ${confBuckets[conf].length === 1 ? 'Match' : 'Matches'}</span>
+                            </div>
+                            <ul class="wrecap-match-list">${itemsHtml}</ul>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="wrecap-week-card" id="wrecap-week-${wk}">
+                        <div class="wrecap-week-header">
+                            <span>Week ${wk} Written Recap</span>
+                            <button type="button" class="pstats-btn-sm" onclick="copyWeeklyRecapText('${wk}')">Copy Week ${wk} Recap</button>
+                        </div>
+                        <div class="wrecap-body">
+                            <div class="wrecap-lead">${leadSentence}</div>
+                            <div class="wrecap-highlights-grid">
+                                <div class="wrecap-stat-pill-card">
+                                    <div class="wrecap-stat-pill-title">KO Leader</div>
+                                    <div class="wrecap-stat-pill-val">${topSlayer && topSlayer.kos > 0 ? `${topSlayer.species} (${topSlayer.player}) &mdash; ${topSlayer.kos} KOs` : 'N/A'}</div>
+                                </div>
+                                <div class="wrecap-stat-pill-card">
+                                    <div class="wrecap-stat-pill-title">Top Damage Output</div>
+                                    <div class="wrecap-stat-pill-val">${topDamageDealer && topDamageDealer.damage > 0 ? `${topDamageDealer.species} (${topDamageDealer.player}) &mdash; ${topDamageDealer.damage}%` : 'N/A'}</div>
+                                </div>
+                                <div class="wrecap-stat-pill-card">
+                                    <div class="wrecap-stat-pill-title">Biggest Tank / Wall</div>
+                                    <div class="wrecap-stat-pill-val">${topWall && topWall.tanked > 0 ? `${topWall.species} (${topWall.player}) &mdash; ${topWall.tanked}% absorbed/healed` : 'N/A'}</div>
+                                </div>
+                                <div class="wrecap-stat-pill-card">
+                                    <div class="wrecap-stat-pill-title">Hazard Setter of the Week</div>
+                                    <div class="wrecap-stat-pill-val">${topHazardEntry && topHazardEntry[1] > 0 ? `${topHazardEntry[0]} &mdash; ${topHazardEntry[1]}% hazard dmg` : 'N/A'}</div>
+                                </div>
+                                <div class="wrecap-stat-pill-card">
+                                    <div class="wrecap-stat-pill-title">Longest Battle</div>
+                                    <div class="wrecap-stat-pill-val">${longestGame ? `${longestGame.turns} Turns (${longestGame.label})` : 'N/A'}</div>
+                                </div>
+                                <div class="wrecap-stat-pill-card">
+                                    <div class="wrecap-stat-pill-title">Fastest Battle</div>
+                                    <div class="wrecap-stat-pill-val">${shortestGame ? `${shortestGame.turns} Turns (${shortestGame.label})` : 'N/A'}</div>
+                                </div>
+                            </div>
+                            ${confSectionsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = toolbarHtml + (weekBlocksHtml || '<div class="status-msg">No recap entries matched the current filters.</div>');
+        }
+    </script>
+</body>
+</html>
