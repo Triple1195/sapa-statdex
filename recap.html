@@ -625,7 +625,7 @@
             if (cost !== undefined) return cost;
 
             // 2. Mega forms: check explicit Mega variants ONLY — never fall back to base form cost
-            const isMegaSpecies = /-mega( |-|$)/i.test(species) || /^mega\s+/i.test(species);
+            const isMegaSpecies = /-mega(?:\b|-|$)/i.test(species) || /^mega\s+/i.test(species);
             if (isMegaSpecies) {
                 if (species.includes('-Mega')) {
                     const idx = species.indexOf('-Mega');
@@ -998,7 +998,6 @@
             const clone = el.cloneNode(true);
             clone.querySelectorAll('button, select, .nl-toolbar').forEach(n => n.remove());
             const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
-').trim();
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(() => {
