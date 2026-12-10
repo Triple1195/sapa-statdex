@@ -991,6 +991,26 @@
             return { summaryText, totalTurns: currentTurn };
         }
 
+        const KNOWN_Z_MOVES = new Set([
+            '10,000,000 Volt Thunderbolt', 'Acid Downpour', 'All-Out Pummeling', 'Black Hole Eclipse',
+            'Bloom Doom', 'Breakneck Blitz', 'Catastropika', 'Clangorous Soulblaze',
+            'Continental Crush', 'Corkscrew Crash', 'Gigavolt Havoc', 'Guardian of Alola',
+            'Hydro Vortex', 'Inferno Overdrive', 'Let\'s Snuggle Forever', 'Light That Burns the Sky',
+            'Malicious Moonsault', 'Menacing Moonraze Maelstrom', 'Never-Ending Nightmare',
+            'Oceanic Operetta', 'Pulverizing Pancake', 'Savage Spin-Out', 'Searing Sunraze Smash',
+            'Shattered Psyche', 'Sinister Arrow Raid', 'Soul Stealing 7-Star Strike',
+            'Splintered Stormshards', 'Stoked Sparksurfer', 'Subzero Slammer', 'Supersonic Skystrike',
+            'Tectonic Rage', 'Twinkle Tackle'
+        ]);
+
+        function isZMoveName(moveName, sawZPowerOnTurn) {
+            const clean = String(moveName || '').trim();
+            if (!clean) return false;
+            if (KNOWN_Z_MOVES.has(clean)) return true;
+            if (sawZPowerOnTurn) return true;
+            return false;
+        }
+
         function normalizeMonLookupKey(species) {
             return String(species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         }
@@ -1003,6 +1023,7 @@
             const monIntelBySideSp = {};
             let currentTurn = 0;
             const lastMoveBySide = { p1: null, p2: null };
+            const zPowerSideByTurn = {};
 
             const getSideSlot = (posOrSlot) => {
                 const s = String(posOrSlot || '');
@@ -1030,6 +1051,7 @@
                     monIntelBySideSp[key] = {
                         species: sp,
                         moves: [],
+                        zMoves: [],
                         items: [],
                         kos: []
                     };
@@ -1037,11 +1059,21 @@
                 return monIntelBySideSp[key];
             };
 
-            const recordMove = (side, sp, mv) => {
+            const recordMove = (side, sp, mv, isZ) => {
                 const d = ensureIntel(side, sp);
                 const cleanMv = String(mv || '').trim();
-                if (d && cleanMv && !d.moves.includes(cleanMv)) {
-                    d.moves.push(cleanMv);
+                if (!d || !cleanMv) return;
+                if (isZ) {
+                    if (!d.zMoves.includes(cleanMv) && !d.moves.includes(cleanMv)) {
+                        d.zMoves.push(cleanMv);
+                    }
+                    return;
+                }
+                if (!d.moves.includes(cleanMv) && !d.zMoves.includes(cleanMv)) {
+                    // Enforce standard 4-move cap per Pokémon per battle
+                    if (d.moves.length < 4) {
+                        d.moves.push(cleanMv);
+                    }
                 }
             };
 
@@ -1080,6 +1112,11 @@
                     }
                 } else if (cmd === 'turn') {
                     currentTurn = Number(parts[1] || 0);
+                } else if (cmd === '-zpower') {
+                    const actor = parseActor(parts[1]);
+                    if (actor.side) {
+                        zPowerSideByTurn[`${currentTurn}::${actor.side}`] = true;
+                    }
                 } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
                     const actor = parseActor(parts[1]);
                     recordSpecies(actor.side, actor.pos, actor.nick, parts[2]);
@@ -1106,7 +1143,10 @@
                     const targetActor = parseActor(parts[3]);
                     const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
                     if (actor.side && sp && moveName) {
-                        recordMove(actor.side, sp, moveName);
+                        const zKey = `${currentTurn}::${actor.side}`;
+                        const usedZ = isZMoveName(moveName, Boolean(zPowerSideByTurn[zKey]));
+                        if (usedZ) delete zPowerSideByTurn[zKey];
+                        recordMove(actor.side, sp, moveName, usedZ);
                         lastMoveBySide[actor.side] = {
                             turn: currentTurn,
                             attackerSide: actor.side,
@@ -1181,6 +1221,7 @@
             const baseSpNorm = normalizeMonLookupKey(String(species || '').split('-')[0]);
 
             const moves = [];
+            const zMoves = [];
             const items = [];
             const kos = [];
 
@@ -1197,22 +1238,40 @@
 
                 const candidateSides = side ? [side] : ['p1', 'p2'];
                 candidateSides.forEach(s => {
-                    Object.entries(intelMap).forEach(([k, val]) => {
-                        if (!k.startsWith(`${s}::`)) return;
-                        const kSp = k.split('::')[1] || '';
-                        if (kSp === targetSpNorm || (baseSpNorm && kSp.startsWith(baseSpNorm))) {
-                            (val.moves || []).forEach(m => { if (!moves.includes(m)) moves.push(m); });
-                            (val.items || []).forEach(it => { if (!items.includes(it)) items.push(it); });
-                            (val.kos || []).forEach(ko => {
-                                const label = `T${ko.turn} vs. ${ko.victim} (${ko.move})`;
-                                if (!kos.includes(label)) kos.push(label);
-                            });
-                        }
+                    // Prefer exact species match; fall back to base species only if exact key isn't present
+                    const exactEntries = Object.entries(intelMap).filter(([k]) => {
+                        if (!k.startsWith(`${s}::`)) return false;
+                        return (k.split('::')[1] || '') === targetSpNorm;
+                    });
+
+                    const matchedEntries = exactEntries.length > 0
+                        ? exactEntries
+                        : Object.entries(intelMap).filter(([k]) => {
+                            if (!k.startsWith(`${s}::`)) return false;
+                            const kSp = k.split('::')[1] || '';
+                            return baseSpNorm && (kSp === baseSpNorm || kSp.startsWith(`${baseSpNorm}mega`));
+                        });
+
+                    matchedEntries.forEach(([, val]) => {
+                        (val.moves || []).forEach(m => {
+                            if (!moves.includes(m) && !zMoves.includes(m) && moves.length < 4) {
+                                moves.push(m);
+                            }
+                        });
+                        (val.zMoves || []).forEach(zm => {
+                            if (!zMoves.includes(zm)) zMoves.push(zm);
+                        });
+                        (val.items || []).forEach(it => { if (!items.includes(it)) items.push(it); });
+                        (val.kos || []).forEach(ko => {
+                            const label = `T${ko.turn} vs. ${ko.victim} (${ko.move})`;
+                            if (!kos.includes(label)) kos.push(label);
+                        });
                     });
                 });
             });
 
-            return { moves, items, kos };
+            const allMoves = [...moves, ...zMoves];
+            return { moves: allMoves, zMoves, items, kos };
         }
 
         function buildMonIntelSummaryLine(intel) {
