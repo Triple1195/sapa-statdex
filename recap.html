@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weekly Recap - Pokémon Draft League</title>
+    <title>Weekly Newsletter & Power Rankings - Pokémon Draft League</title>
     <style>
         :root {
             --bg-color: #f8f9fa;
@@ -86,7 +86,7 @@
         }
 
         .container {
-            max-width: 1400px;
+            max-width: 1120px;
             margin: 1.5rem auto;
             padding: 0 1rem;
         }
@@ -111,7 +111,7 @@
             color: #202124;
             border: 1px solid #dadce0;
             border-radius: 4px;
-            padding: 4px 10px;
+            padding: 5px 10px;
             font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
@@ -136,57 +136,12 @@
             color: #111827;
         }
 
-        
-        .wrecap-pbp-toggle {
-            margin-top: 6px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .wrecap-pbp-box {
-            margin-top: 8px;
-            background: #f8f9fa;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            padding: 8px 10px;
-            font-size: 12px;
-            line-height: 1.45;
-        }
-
-        .wrecap-pbp-game-title {
-            font-weight: 800;
-            color: #202124;
-            margin: 6px 0 4px 0;
-            font-size: 12px;
-        }
-
-        .wrecap-pbp-game-title:first-child {
-            margin-top: 0;
-        }
-
-        .wrecap-pbp-events {
-            margin: 0 0 6px 18px;
-            padding: 0;
-        }
-
-        .wrecap-pbp-events li {
-            margin-bottom: 2px;
-        }
-
-        .wrecap-pbp-meta {
-            color: #5f6368;
-            font-size: 11px;
-            font-style: italic;
-        }
-
-        /* Weekly Recap Styles */
-        .wrecap-toolbar {
+        /* Newsletter Issue Layout */
+        .nl-toolbar {
             background: var(--card-bg);
             border: 1px solid #bdc1c6;
             border-radius: 6px;
-            padding: 12px 14px;
+            padding: 12px 16px;
             margin-bottom: 18px;
             box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
             display: flex;
@@ -196,124 +151,292 @@
             gap: 10px;
         }
 
-        .wrecap-controls {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .wrecap-week-card {
+        .nl-issue-card {
             background: #ffffff;
             border: 1px solid #bdc1c6;
-            border-radius: 6px;
-            margin-bottom: 22px;
-            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            border-radius: 8px;
+            margin-bottom: 28px;
+            box-shadow: 0 2px 6px rgba(60, 64, 67, 0.14);
             overflow: hidden;
         }
 
-        .wrecap-week-header {
-            background: linear-gradient(90deg, #1f2937 0%, #374151 100%);
+        .nl-masthead {
+            background: linear-gradient(135deg, #17202a 0%, #243342 100%);
             color: #ffffff;
-            padding: 10px 14px;
+            padding: 18px 22px;
+            border-bottom: 3px solid #188038;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .nl-kicker {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #81c995;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .nl-title {
+            font-size: 21px;
+            font-weight: 800;
+            margin: 0 0 4px 0;
+            letter-spacing: -0.2px;
+        }
+
+        .nl-subtitle {
+            font-size: 13px;
+            color: #d2e3fc;
+            margin: 0;
+        }
+
+        .nl-body {
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            color: #202124;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .nl-editorial {
+            background: #f8f9fa;
+            border-left: 4px solid #188038;
+            padding: 14px 16px;
+            border-radius: 0 6px 6px 0;
+            font-size: 14px;
+            color: #202124;
+        }
+
+        .nl-editorial p {
+            margin: 0 0 8px 0;
+        }
+
+        .nl-editorial p:last-child {
+            margin-bottom: 0;
+        }
+
+        .nl-section-heading {
+            font-size: 15px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #1f2937;
+            border-bottom: 2px solid #e8eaed;
+            padding-bottom: 6px;
+            margin: 0 0 12px 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px;
-            font-weight: 800;
-            font-size: 14.5px;
+            gap: 6px;
         }
 
-        .wrecap-body {
-            padding: 14px 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            line-height: 1.55;
-            font-size: 13px;
-            color: #202124;
-        }
-
-        .wrecap-lead {
-            background: #f8f9fa;
-            border-left: 4px solid #188038;
-            padding: 10px 12px;
-            border-radius: 0 4px 4px 0;
-            font-size: 13px;
-        }
-
-        .wrecap-highlights-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 10px;
-        }
-
-        .wrecap-stat-pill-card {
-            background: #f8f9fa;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            padding: 8px 10px;
-        }
-
-        .wrecap-stat-pill-title {
-            font-size: 10.5px;
-            font-weight: 700;
-            text-transform: uppercase;
+        .nl-section-sub {
+            font-size: 11.5px;
+            font-weight: 600;
             color: #5f6368;
-            letter-spacing: 0.4px;
-            margin-bottom: 3px;
+            text-transform: none;
+            letter-spacing: 0;
         }
 
-        .wrecap-stat-pill-val {
-            font-size: 12.5px;
-            font-weight: 700;
-            color: #202124;
+        /* Conference Power Rankings Grid */
+        .nl-pr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 16px;
         }
 
-        .wrecap-conf-block {
+        .nl-pr-card {
             border: 1px solid #dadce0;
-            border-radius: 4px;
+            border-radius: 6px;
             overflow: hidden;
+            background: #ffffff;
         }
 
-        .wrecap-conf-title {
-            padding: 6px 10px;
+        .nl-pr-header {
+            padding: 8px 12px;
             font-weight: 800;
-            font-size: 12.5px;
-            border-bottom: 1px solid #bdc1c6;
+            font-size: 13.5px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            border-bottom: 1px solid #bdc1c6;
         }
 
-        .wrecap-match-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
+        .nl-pr-list {
+            display: flex;
+            flex-direction: column;
         }
 
-        .wrecap-match-item {
-            padding: 9px 12px;
-            border-bottom: 1px solid #e8eaed;
+        .nl-pr-row {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f3f4;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
         }
 
-        .wrecap-match-item:last-child {
+        .nl-pr-row:last-child {
             border-bottom: none;
         }
 
-        .wrecap-match-headline {
-            font-weight: 700;
-            color: #1a73e8;
+        .nl-pr-row.highlight-player {
+            background-color: #e8f0fe;
+        }
+
+        .nl-pr-rank-box {
+            min-width: 44px;
+            text-align: center;
+            padding-top: 2px;
+        }
+
+        .nl-pr-rank-num {
+            font-size: 17px;
+            font-weight: 900;
+            color: #202124;
+            line-height: 1.1;
+        }
+
+        .nl-pr-rank-1 { color: #b06000; }
+        .nl-pr-rank-2 { color: #5f6368; }
+        .nl-pr-rank-3 { color: #a50e0e; }
+
+        .nl-pr-delta {
+            font-size: 11px;
+            font-weight: 800;
+            margin-top: 2px;
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 10px;
+        }
+
+        .delta-up { background: #e6f4ea; color: #137333; }
+        .delta-down { background: #fce8e6; color: #c5221f; }
+        .delta-flat { background: #f1f3f4; color: #5f6368; }
+
+        .nl-pr-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .nl-pr-top-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px;
             margin-bottom: 3px;
+        }
+
+        .nl-pr-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #202124;
+        }
+
+        .nl-pr-record {
+            font-size: 12px;
+            font-weight: 700;
+            color: #188038;
+        }
+
+        .nl-pr-blurb {
+            font-size: 13px;
+            color: #3c4043;
+            line-height: 1.45;
+        }
+
+        /* Game & Set Highlights Writeups */
+        .nl-conf-recap-block {
+            margin-bottom: 14px;
+        }
+
+        .nl-conf-recap-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .nl-conf-subheader {
+            padding: 6px 12px;
+            font-weight: 800;
+            font-size: 13px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nl-story-card {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .nl-story-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .nl-story-headline {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #1a73e8;
+            margin: 0 0 6px 0;
+        }
+
+        .nl-story-text {
+            font-size: 13.5px;
+            color: #202124;
+            margin: 0;
+            line-height: 1.58;
+        }
+
+        .nl-story-actions {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nl-pbp-box {
+            margin-top: 8px;
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 10px 12px;
             font-size: 12.5px;
+            line-height: 1.5;
+        }
+
+        .nl-pbp-game-title {
+            font-weight: 800;
+            color: #202124;
+            margin: 6px 0 3px 0;
+        }
+
+        .nl-pbp-game-title:first-child {
+            margin-top: 0;
+        }
+
+        .nl-pbp-meta {
+            color: #5f6368;
+            font-size: 11.5px;
+            font-style: italic;
         }
     </style>
 </head>
 <body>
 
     <header>
-        <h1>Weekly Recap</h1>
+        <h1>Weekly League Newsletter</h1>
 
         <div class="header-center-group">
             <div class="header-filters">
@@ -325,15 +448,15 @@
                 </div>
 
                 <div class="header-filter-group">
-                    <label for="weekSelect">Filter Week:</label>
-                    <select id="weekSelect" onchange="renderWeeklyRecap()">
-                        <option value="all">All Weeks</option>
+                    <label for="weekSelect">Select Issue:</label>
+                    <select id="weekSelect" onchange="renderNewsletter()">
+                        <option value="latest">Latest Week</option>
                     </select>
                 </div>
 
                 <div class="header-filter-group">
-                    <label for="playerSearch">Search Player:</label>
-                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderWeeklyRecap()">
+                    <label for="playerSearch">Highlight Player:</label>
+                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderNewsletter()">
                 </div>
             </div>
         </div>
@@ -342,8 +465,8 @@
     </header>
 
     <div class="container">
-        <div id="weeklyRecapContainer">
-            <div class="status-msg">Loading weekly recap...</div>
+        <div id="newsletterContainer">
+            <div class="status-msg">Loading weekly newsletter...</div>
         </div>
     </div>
 
@@ -354,6 +477,10 @@
         let rawMatches = [];
         let rawStats = [];
 
+        const replayJsonCache = {};
+        const replayParsedCache = {};
+        const openPlayByPlayMatches = new Set();
+
         window.playerAliasesMap = {};
         window.displayToTagMap = {};
 
@@ -361,7 +488,7 @@
 
         async function tursoQuery(statements) {
             if (typeof TURSO_DB_URL === 'undefined' || typeof TURSO_READONLY_TOKEN === 'undefined' || TURSO_READONLY_TOKEN.includes("YOUR_READ_ONLY_TOKEN")) {
-                document.getElementById('weeklyRecapContainer').innerHTML = '<div class="status-msg" style="color:#d93025;">Please configure your Turso read-only credentials in config.js.</div>';
+                document.getElementById('newsletterContainer').innerHTML = '<div class="status-msg" style="color:#d93025;">Please configure your Turso read-only credentials in config.js.</div>';
                 return null;
             }
 
@@ -448,7 +575,7 @@
                 loadSeasonalData();
             } catch (err) {
                 console.error("Initialization error:", err);
-                document.getElementById('weeklyRecapContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error initializing Weekly Recap: ${err.message}</div>`;
+                document.getElementById('newsletterContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error initializing newsletter: ${err.message}</div>`;
             }
         }
 
@@ -487,23 +614,25 @@
                 const urlParams = new URLSearchParams(window.location.search);
                 const requestedWeek = urlParams.get('week');
 
-                const weeks = [...new Set(rawMatches.map(m => m.week))].sort((a, b) => a - b);
+                // Sort descending so the most recent week appears first
+                const weeksDesc = [...new Set(rawMatches.map(m => Number(m.week)))].sort((a, b) => b - a);
                 const weekSelect = document.getElementById('weekSelect');
-                weekSelect.innerHTML = '<option value="all">All Weeks</option>';
-                weeks.forEach(w => {
+                weekSelect.innerHTML = '<option value="all">All Weeks (Newest First)</option>';
+
+                weeksDesc.forEach((w, idx) => {
                     const opt = document.createElement('option');
                     opt.value = w;
-                    opt.innerText = `Week ${w}`;
+                    opt.innerText = idx === 0 ? `Week ${w} (Latest Issue)` : `Week ${w}`;
                     if (requestedWeek && String(w) === String(requestedWeek)) {
                         opt.selected = true;
                     }
                     weekSelect.appendChild(opt);
                 });
 
-                renderWeeklyRecap();
+                renderNewsletter();
             } catch (err) {
                 console.error("Error loading seasonal data:", err);
-                document.getElementById('weeklyRecapContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error loading seasonal data: ${err.message}</div>`;
+                document.getElementById('newsletterContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error loading seasonal data: ${err.message}</div>`;
             }
         }
 
@@ -514,57 +643,35 @@
             return 'pstats-banner-neutral';
         }
 
-
-        const replayJsonCache = {};
-        const replayParsedCache = {};
-        const replayErrorCache = {};
-        const openPlayByPlayMatches = new Set();
-
         function buildReplayJsonUrl(replayUrl) {
             if (!replayUrl) return '';
             const trimmed = String(replayUrl).trim();
             if (!trimmed) return '';
-
-            if (/\.json(\?|#|$)/i.test(trimmed)) {
-                return trimmed;
-            }
-
+            if (/\.json(\?|#|$)/i.test(trimmed)) return trimmed;
             const clean = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '');
-            if (/^https?:\/\/replay\.pokemonshowdown\.com\/[^/]+$/i.test(clean)) {
-                return `${clean}.json`;
-            }
             return `${clean}.json`;
         }
 
         function cleanShowdownSpeciesName(raw) {
             if (!raw) return 'Unknown';
-            let name = String(raw).split(',')[0].trim();
-            return name || 'Unknown';
+            return String(raw).split(',')[0].trim() || 'Unknown';
         }
 
-        function parseShowdownLogToPlayByPlay(logText, p1Alias, p2Alias) {
-            const lines = String(logText || '').split(/\r?\n/);
+        function parseShowdownLogToNarrative(logText, p1Alias, p2Alias) {
+            const lines = String(logText || '').split(/?
+/);
             const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
-            const slotByPlayerLower = {};
-            if (p1Alias) slotByPlayerLower[p1Alias.toLowerCase()] = 'p1';
-            if (p2Alias) slotByPlayerLower[p2Alias.toLowerCase()] = 'p2';
-
             let currentTurn = 0;
-            const events = [];
             const leads = { p1: null, p2: null };
-
-            const resolvePlayerName = (slot) => {
-                if (slot === 'p1') return playersBySlot.p1;
-                if (slot === 'p2') return playersBySlot.p2;
-                return slot || 'Player';
-            };
+            const milestones = [];
 
             const parseActor = (actorToken) => {
-                // e.g. "p1a: Zapdos" or "p2: Corviknight"
                 const m = String(actorToken || '').match(/^(p[12])[a-z]?:\s*(.+)$/);
                 if (!m) return { slot: null, nick: actorToken || '' };
                 return { slot: m[1], nick: m[2].trim() };
             };
+
+            const resolvePlayer = (slot) => (slot === 'p1' ? playersBySlot.p1 : slot === 'p2' ? playersBySlot.p2 : 'Player');
 
             for (const rawLine of lines) {
                 if (!rawLine || !rawLine.startsWith('|')) continue;
@@ -575,197 +682,362 @@
                     const slot = parts[1];
                     const rawName = (parts[2] || '').trim();
                     if ((slot === 'p1' || slot === 'p2') && rawName) {
-                        const mapped = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
-                        playersBySlot[slot] = mapped;
-                        slotByPlayerLower[rawName.toLowerCase()] = slot;
-                        slotByPlayerLower[mapped.toLowerCase()] = slot;
+                        playersBySlot[slot] = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
                     }
                 } else if (cmd === 'turn') {
                     currentTurn = Number(parts[1] || 0);
-                } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
+                } else if (cmd === 'switch' || cmd === 'drag') {
                     const actor = parseActor(parts[1]);
                     const species = cleanShowdownSpeciesName(parts[2]);
-                    const pName = resolvePlayerName(actor.slot);
                     if (actor.slot && !leads[actor.slot]) {
-                        leads[actor.slot] = `${pName}'s ${species}`;
-                    }
-                    if (currentTurn > 0 && cmd !== 'replace') {
-                        events.push({
-                            turn: currentTurn,
-                            text: `T${currentTurn}: ${pName} sent out ${species}.`
-                        });
+                        leads[actor.slot] = `${resolvePlayer(actor.slot)}'s ${species}`;
                     }
                 } else if (cmd === '-mega') {
                     const actor = parseActor(parts[1]);
-                    const megaStone = (parts[3] || parts[2] || '').trim();
-                    const pName = resolvePlayerName(actor.slot);
-                    events.push({
-                        turn: currentTurn,
-                        text: `${currentTurn > 0 ? `T${currentTurn}: ` : ''}${pName}'s ${actor.nick} Mega Evolved${megaStone ? ` (${megaStone})` : ''}!`
-                    });
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.slot)}'s ${actor.nick} Mega Evolved`);
                 } else if (cmd === '-terastallize') {
                     const actor = parseActor(parts[1]);
                     const teraType = (parts[2] || '').trim();
-                    const pName = resolvePlayerName(actor.slot);
-                    events.push({
-                        turn: currentTurn,
-                        text: `${currentTurn > 0 ? `T${currentTurn}: ` : ''}${pName}'s ${actor.nick} Terastallized into ${teraType}!`
-                    });
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.slot)}'s ${actor.nick} Terastallized (${teraType})`);
                 } else if (cmd === 'faint') {
                     const actor = parseActor(parts[1]);
-                    const pName = resolvePlayerName(actor.slot);
-                    events.push({
-                        turn: currentTurn,
-                        text: `${currentTurn > 0 ? `T${currentTurn}: ` : ''}${pName}'s ${actor.nick} fainted!`
-                    });
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.slot)}'s ${actor.nick} went down`);
                 } else if (cmd === 'win') {
                     const rawWinner = (parts[1] || '').trim();
                     const mappedWinner = typeof getDisplayName === 'function' ? getDisplayName(rawWinner) : rawWinner;
-                    events.push({
-                        turn: currentTurn,
-                        text: `Result: ${mappedWinner} won the game${currentTurn ? ` on Turn ${currentTurn}` : ''}.`
-                    });
+                    milestones.push(`Turn ${currentTurn}: ${mappedWinner} sealed the win`);
                 }
             }
 
-            // Filter to high-signal moments: Megas, Teras, KOs, and Result (plus a concise turn summary)
-            const keyEvents = events.filter(ev =>
-                ev.text.includes('fainted!') ||
-                ev.text.includes('Mega Evolved') ||
-                ev.text.includes('Terastallized') ||
-                ev.text.startsWith('Result:')
-            );
+            const summaryText = milestones.length > 0
+                ? `Opened with ${leads.p1 || 'unknown lead'} vs. ${leads.p2 || 'unknown lead'}. Key moments: ${milestones.join('; ')}.`
+                : `Opened with ${leads.p1 || 'unknown lead'} vs. ${leads.p2 || 'unknown lead'} (${currentTurn} turns).`;
 
-            return {
-                p1Name: playersBySlot.p1,
-                p2Name: playersBySlot.p2,
-                leads: `${leads.p1 || 'Unknown'} vs. ${leads.p2 || 'Unknown'}`,
-                totalTurns: currentTurn,
-                keyEvents: keyEvents.slice(0, 40),
-                allEvents: events
-            };
+            return { summaryText, totalTurns: currentTurn };
         }
 
-        async function fetchAndParseReplay(game) {
+        async function fetchReplayNarrative(game) {
             const jsonUrl = buildReplayJsonUrl(game.replay_url);
-            if (!jsonUrl) {
-                throw new Error('No replay URL available for this game.');
-            }
-            if (replayParsedCache[jsonUrl]) {
-                return { parsed: replayParsedCache[jsonUrl], jsonUrl };
-            }
+            if (!jsonUrl) throw new Error('No replay URL logged');
+            if (replayParsedCache[jsonUrl]) return { ...replayParsedCache[jsonUrl], jsonUrl };
 
             let data = replayJsonCache[jsonUrl];
             if (!data) {
                 const resp = await fetch(jsonUrl);
-                if (!resp.ok) {
-                    throw new Error(`HTTP ${resp.status} fetching replay JSON`);
-                }
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 data = await resp.json();
                 replayJsonCache[jsonUrl] = data;
             }
-
             const logText = data && (data.log || data.battlelog || '');
-            if (!logText) {
-                throw new Error('Replay JSON did not contain a battle log.');
-            }
+            if (!logText) throw new Error('No battle log in JSON');
 
-            const parsed = parseShowdownLogToPlayByPlay(
-                logText,
-                getDisplayName(game.player_1),
-                getDisplayName(game.player_2)
-            );
+            const parsed = parseShowdownLogToNarrative(logText, getDisplayName(game.player_1), getDisplayName(game.player_2));
             replayParsedCache[jsonUrl] = parsed;
-            return { parsed, jsonUrl };
+            return { ...parsed, jsonUrl };
         }
 
-        async function togglePlayByPlay(matchId, showAllTurns = false) {
+        async function toggleReplayRecap(matchId) {
             const key = String(matchId);
             const boxEl = document.getElementById(`pbp-box-${key}`);
             if (!boxEl) return;
 
-            if (!showAllTurns && openPlayByPlayMatches.has(key) && boxEl.dataset.mode !== 'all') {
+            if (openPlayByPlayMatches.has(key)) {
                 openPlayByPlayMatches.delete(key);
                 boxEl.style.display = 'none';
-                boxEl.innerHTML = '';
                 return;
             }
 
             openPlayByPlayMatches.add(key);
-            boxEl.dataset.mode = showAllTurns ? 'all' : 'key';
             boxEl.style.display = 'block';
-            boxEl.innerHTML = '<div class="wrecap-pbp-meta">Fetching replay JSON and parsing play-by-play...</div>';
+            boxEl.innerHTML = '<div class="nl-pbp-meta">Pulling game-by-game replay logs...</div>';
 
-            const matchGroup = rawMatches.filter(m => String(m.match_id) === key && m.game_number);
-            matchGroup.sort((a, b) => Number(a.game_number) - Number(b.game_number));
+            const games = rawMatches
+                .filter(m => String(m.match_id) === key && m.game_number)
+                .sort((a, b) => Number(a.game_number) - Number(b.game_number));
 
-            if (matchGroup.length === 0) {
-                boxEl.innerHTML = '<div class="wrecap-pbp-meta">No games with replay URLs found for this match.</div>';
-                return;
-            }
-
-            const sections = [];
-            for (const g of matchGroup) {
-                const gLabel = `Game ${g.game_number}`;
+            const parts = [];
+            for (const g of games) {
                 if (!g.replay_url) {
-                    sections.push(`<div class="wrecap-pbp-game-title">${gLabel}</div><div class="wrecap-pbp-meta">No replay URL logged.</div>`);
+                    parts.push(`<div class="nl-pbp-game-title">Game ${g.game_number}</div><div class="nl-pbp-meta">No replay link attached.</div>`);
                     continue;
                 }
                 try {
-                    const { parsed, jsonUrl } = await fetchAndParseReplay(g);
-                    const list = showAllTurns ? parsed.allEvents : parsed.keyEvents;
-                    const itemsHtml = list.length > 0
-                        ? `<ul class="wrecap-pbp-events">${list.map(ev => `<li>${ev.text}</li>`).join('')}</ul>`
-                        : '<div class="wrecap-pbp-meta">No major play-by-play events detected in log.</div>';
-
-                    sections.push(`
-                        <div class="wrecap-pbp-game-title">
-                            ${gLabel} &mdash; Leads: ${parsed.leads} (${parsed.totalTurns || g.turns || '?'} turns)
-                            <span class="wrecap-pbp-meta"> &middot; <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">JSON</a></span>
-                        </div>
-                        ${itemsHtml}
+                    const { summaryText, jsonUrl } = await fetchReplayNarrative(g);
+                    parts.push(`
+                        <div class="nl-pbp-game-title">Game ${g.game_number} <span class="nl-pbp-meta">&middot; <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Replay JSON</a></span></div>
+                        <div>${summaryText}</div>
                     `);
                 } catch (err) {
-                    const fallbackJsonUrl = buildReplayJsonUrl(g.replay_url);
-                    sections.push(`
-                        <div class="wrecap-pbp-game-title">${gLabel}</div>
-                        <div class="wrecap-pbp-meta" style="color:#d93025;">
-                            Could not load replay JSON (${err.message}).
-                            ${fallbackJsonUrl ? `<a href="${fallbackJsonUrl}" target="_blank" rel="noopener noreferrer">Open JSON URL</a>` : ''}
-                        </div>
+                    const jsonUrl = buildReplayJsonUrl(g.replay_url);
+                    parts.push(`
+                        <div class="nl-pbp-game-title">Game ${g.game_number}</div>
+                        <div class="nl-pbp-meta" style="color:#d93025;">Could not fetch replay JSON (${err.message}). <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Open JSON</a></div>
                     `);
                 }
             }
-
-            boxEl.innerHTML = sections.join('');
+            boxEl.innerHTML = parts.join('');
         }
 
-        function copyWeeklyRecapText(weekKey) {
-            const targetId = weekKey === 'all' ? 'weeklyRecapContainer' : `wrecap-week-${weekKey}`;
+        function copyNewsletterText(weekKey) {
+            const targetId = weekKey === 'all' ? 'newsletterContainer' : `nl-issue-${weekKey}`;
             const el = document.getElementById(targetId);
             if (!el) return;
 
             const clone = el.cloneNode(true);
-            clone.querySelectorAll('button, select, .wrecap-toolbar').forEach(n => n.remove());
-            const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
+            clone.querySelectorAll('button, select, .nl-toolbar').forEach(n => n.remove());
+            const text = clone.innerText.replace(/
+{3,}/g, '
+
+').trim();
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(() => {
-                    alert('Weekly recap copied to clipboard!');
+                    alert('Newsletter copied to clipboard!');
                 }).catch(() => {
-                    prompt('Copy weekly recap text below:', text);
+                    prompt('Copy newsletter text below:', text);
                 });
             } else {
-                prompt('Copy weekly recap text below:', text);
+                prompt('Copy newsletter text below:', text);
             }
         }
 
-        function renderWeeklyRecap() {
-            const container = document.getElementById('weeklyRecapContainer');
+        function computeCumulativeConferenceRankings(allMatchList, statsByGameId, upToWeekNum) {
+            // Build conference player pool across entire season so every player in the conference is ranked
+            const confPlayers = {};
+            const playerStats = {};
+
+            const ensurePlayer = (conf, name) => {
+                if (!confPlayers[conf]) confPlayers[conf] = new Set();
+                confPlayers[conf].add(name);
+                const key = `${conf}::${name}`;
+                if (!playerStats[key]) {
+                    playerStats[key] = {
+                        name,
+                        conf,
+                        setWins: 0,
+                        setLosses: 0,
+                        gameWins: 0,
+                        gameLosses: 0,
+                        kos: 0,
+                        damageDealt: 0,
+                        damageTaken: 0,
+                        survived: 0,
+                        fainted: 0,
+                        weekResult: 'Bye / Pending'
+                    };
+                }
+                return playerStats[key];
+            };
+
+            allMatchList.forEach(mg => {
+                const info = mg.info;
+                const conf = info.conference ? String(info.conference).trim() : 'Main';
+                const p1 = getDisplayName(info.player_1);
+                const p2 = getDisplayName(info.player_2);
+                ensurePlayer(conf, p1);
+                ensurePlayer(conf, p2);
+            });
+
+            // Accumulate stats for weeks <= upToWeekNum
+            allMatchList.forEach(mg => {
+                const info = mg.info;
+                const wk = Number(info.week);
+                if (wk > upToWeekNum) return;
+
+                const conf = info.conference ? String(info.conference).trim() : 'Main';
+                const p1 = getDisplayName(info.player_1);
+                const p2 = getDisplayName(info.player_2);
+                const s1 = ensurePlayer(conf, p1);
+                const s2 = ensurePlayer(conf, p2);
+
+                let p1Wins = 0;
+                let p2Wins = 0;
+
+                mg.games.forEach(g => {
+                    const wDisp = getDisplayName(g.winner);
+                    if (wDisp) {
+                        if (wDisp.toLowerCase() === p1.toLowerCase()) {
+                            p1Wins++;
+                            s1.gameWins++;
+                            s2.gameLosses++;
+                        } else if (wDisp.toLowerCase() === p2.toLowerCase()) {
+                            p2Wins++;
+                            s2.gameWins++;
+                            s1.gameLosses++;
+                        }
+                    }
+
+                    const gStats = statsByGameId[String(g.game_id)] || [];
+                    gStats.forEach(st => {
+                        const stPlayer = getDisplayName(st.player);
+                        const target = stPlayer.toLowerCase() === p1.toLowerCase()
+                            ? s1
+                            : stPlayer.toLowerCase() === p2.toLowerCase()
+                                ? s2
+                                : null;
+                        if (target) {
+                            target.kos += Number(st.direct_kos || 0) + Number(st.indirect_kos || 0);
+                            target.damageDealt += Number(st.total_damage || 0);
+                            target.damageTaken += Number(st.damage_taken || 0);
+                            target.survived += Number(st.survived || 0);
+                            target.fainted += Number(st.fainted || (Number(st.survived || 0) === 0 ? 1 : 0));
+                        }
+                    });
+                });
+
+                if (p1Wins > 0 || p2Wins > 0) {
+                    if (p1Wins > p2Wins) {
+                        s1.setWins++;
+                        s2.setLosses++;
+                        if (wk === upToWeekNum) {
+                            s1.weekResult = `Defeated ${p2} (${p1Wins}-${p2Wins})`;
+                            s2.weekResult = `Lost to ${p1} (${p2Wins}-${p1Wins})`;
+                        }
+                    } else if (p2Wins > p1Wins) {
+                        s2.setWins++;
+                        s1.setLosses++;
+                        if (wk === upToWeekNum) {
+                            s2.weekResult = `Defeated ${p1} (${p2Wins}-${p1Wins})`;
+                            s1.weekResult = `Lost to ${p2} (${p1Wins}-${p2Wins})`;
+                        }
+                    }
+                } else if (wk === upToWeekNum) {
+                    s1.weekResult = `Scheduled vs. ${p2}`;
+                    s2.weekResult = `Scheduled vs. ${p1}`;
+                }
+            });
+
+            // Compute power index within each conference and sort
+            const rankingsByConf = {};
+            Object.keys(confPlayers).sort((a, b) => a.localeCompare(b)).forEach(conf => {
+                const list = Array.from(confPlayers[conf]).map(name => {
+                    const st = playerStats[`${conf}::${name}`];
+                    const setsPlayed = st.setWins + st.setLosses;
+                    const gamesPlayed = st.gameWins + st.gameLosses;
+                    const setWinRate = setsPlayed > 0 ? st.setWins / setsPlayed : 0;
+                    const gameDiff = st.gameWins - st.gameLosses;
+                    const koDiff = st.kos - st.fainted;
+                    const netDmgPerGame = gamesPlayed > 0 ? (st.damageDealt - st.damageTaken) / gamesPlayed : 0;
+
+                    // Power Rating Formula: balances set wins, game differential, KO differential, and net damage efficiency
+                    const powerScore =
+                        (st.setWins * 100) +
+                        (setWinRate * 40) +
+                        (gameDiff * 18) +
+                        (koDiff * 3.5) +
+                        (netDmgPerGame * 0.12);
+
+                    return {
+                        ...st,
+                        setsPlayed,
+                        gamesPlayed,
+                        gameDiff,
+                        koDiff,
+                        powerScore
+                    };
+                });
+
+                list.sort((a, b) =>
+                    b.powerScore - a.powerScore ||
+                    b.setWins - a.setWins ||
+                    b.gameDiff - a.gameDiff ||
+                    b.koDiff - a.koDiff ||
+                    a.name.localeCompare(b.name)
+                );
+
+                list.forEach((item, idx) => {
+                    item.rank = idx + 1;
+                });
+
+                rankingsByConf[conf] = list;
+            });
+
+            return rankingsByConf;
+        }
+
+        function buildMatchHighlightWriteup(mg, wk, statsByGameId) {
+            const info = mg.info;
+            const p1 = getDisplayName(info.player_1);
+            const p2 = getDisplayName(info.player_2);
+            const games = [...mg.games].sort((a, b) => Number(a.game_number) - Number(b.game_number));
+
+            let p1Wins = 0;
+            let p2Wins = 0;
+            const gameNotes = [];
+            let seriesTopMon = null;
+
+            games.forEach(g => {
+                const wDisp = getDisplayName(g.winner);
+                const turns = Number(g.turns || 0);
+                if (wDisp) {
+                    if (wDisp.toLowerCase() === p1.toLowerCase()) p1Wins++;
+                    else if (wDisp.toLowerCase() === p2.toLowerCase()) p2Wins++;
+                }
+
+                const gStats = statsByGameId[String(g.game_id)] || [];
+                let gMvp = null;
+                gStats.forEach(st => {
+                    const owner = getDisplayName(st.player);
+                    const sp = st.pokemon || 'Unknown';
+                    const kos = Number(st.direct_kos || 0) + Number(st.indirect_kos || 0);
+                    const dmg = Number(st.total_damage || 0);
+                    const score = (kos * 100) + dmg;
+
+                    if (!gMvp || score > gMvp.score) {
+                        gMvp = { owner, sp, kos, dmg, score };
+                    }
+                    if (!seriesTopMon || score > seriesTopMon.score) {
+                        seriesTopMon = { owner, sp, kos, dmg, score };
+                    }
+                });
+
+                if (wDisp) {
+                    let tempoPhrase = '';
+                    if (turns > 0 && turns <= 18) tempoPhrase = `in a fast ${turns}-turn blitz`;
+                    else if (turns >= 40) tempoPhrase = `after a grueling ${turns}-turn marathon`;
+                    else if (turns > 0) tempoPhrase = `in ${turns} turns`;
+
+                    const starPhrase = gMvp && (gMvp.kos > 0 || gMvp.dmg > 0)
+                        ? ` behind ${gMvp.owner}'s ${gMvp.sp} (${gMvp.kos} KO${gMvp.kos === 1 ? '' : 's'}, ${gMvp.dmg}% damage)`
+                        : '';
+
+                    gameNotes.push(`Game ${g.game_number} went to ${wDisp}${tempoPhrase ? ' ' + tempoPhrase : ''}${starPhrase}.`);
+                }
+            });
+
+            if (p1Wins === 0 && p2Wins === 0) {
+                return {
+                    headline: `${p1} vs. ${p2} — Awaiting Results`,
+                    text: `This Week ${wk} conference matchup between ${p1} and ${p2} has not been completed yet.`
+                };
+            }
+
+            const p1Won = p1Wins > p2Wins;
+            const winner = p1Won ? p1 : p2;
+            const loser = p1Won ? p2 : p1;
+            const wScore = Math.max(p1Wins, p2Wins);
+            const lScore = Math.min(p1Wins, p2Wins);
+
+            const openingSentence = lScore === 0
+                ? `${winner} delivered a clean ${wScore}-${lScore} sweep over ${loser}.`
+                : `${winner} survived a tight ${wScore}-${lScore} back-and-forth set against ${loser}.`;
+
+            const standOutSentence = seriesTopMon && (seriesTopMon.kos > 0 || seriesTopMon.dmg > 0)
+                ? ` ${seriesTopMon.owner}'s ${seriesTopMon.sp} was the standout performer of the set.`
+                : '';
+
+            return {
+                headline: `${winner} def. ${loser} (${wScore}-${lScore})`,
+                text: `${openingSentence} ${gameNotes.join(' ')}${standOutSentence}`
+            };
+        }
+
+        function renderNewsletter() {
+            const container = document.getElementById('newsletterContainer');
             if (!container) return;
 
             const season = document.getElementById('seasonSelect')?.value || '';
-            const headerWeekFilter = document.getElementById('weekSelect')?.value || 'all';
+            const weekFilter = document.getElementById('weekSelect')?.value || 'all';
             const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
 
             const matchGroups = {};
@@ -780,7 +1052,7 @@
 
             const allMatchList = Object.values(matchGroups).filter(mg => mg.info && mg.info.player_1 && mg.info.player_2);
             if (allMatchList.length === 0) {
-                container.innerHTML = '<div class="status-msg">No match data available to generate a weekly recap.</div>';
+                container.innerHTML = '<div class="status-msg">No match data available to publish a newsletter yet.</div>';
                 return;
             }
 
@@ -791,236 +1063,199 @@
                 statsByGameId[gid].push(st);
             });
 
-            const availableWeeks = [...new Set(allMatchList.map(mg => String(mg.info.week)))].sort((a, b) => Number(a) - Number(b));
-            const targetWeeks = headerWeekFilter === 'all'
-                ? availableWeeks
-                : availableWeeks.filter(w => w === String(headerWeekFilter));
+            // Most recent week first
+            const weeksDesc = [...new Set(allMatchList.map(mg => Number(mg.info.week)))].sort((a, b) => b - a);
+            const targetWeeks = weekFilter === 'all'
+                ? weeksDesc
+                : weeksDesc.filter(w => String(w) === String(weekFilter));
 
             const toolbarHtml = `
-                <div class="wrecap-toolbar">
-                    <div class="wrecap-controls">
-                        <strong style="font-size:13px; color:#202124;">Season ${season} Weekly Recap</strong>
-                        <span style="font-size:12px; color:#5f6368;">
-                            ${headerWeekFilter === 'all' ? `Showing all ${targetWeeks.length} weeks` : `Filtered to Week ${headerWeekFilter}`}
-                            ${playerFilter ? ` &middot; Player filter: "${playerFilter}"` : ''}
+                <div class="nl-toolbar">
+                    <div>
+                        <strong style="font-size:13.5px; color:#202124;">Season ${season} Weekly Dispatch</strong>
+                        <span style="font-size:12px; color:#5f6368; margin-left:8px;">
+                            ${weekFilter === 'all' ? `Showing all ${targetWeeks.length} issues (most recent at top)` : `Viewing Week ${weekFilter} Issue`}
                         </span>
                     </div>
-                    <div class="wrecap-controls">
-                        <button type="button" class="pstats-btn-sm" onclick="copyWeeklyRecapText('all')">Copy All Visible Recaps</button>
-                    </div>
+                    <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('all')">Copy Visible Newsletter</button>
                 </div>
             `;
 
             if (targetWeeks.length === 0) {
-                container.innerHTML = toolbarHtml + '<div class="status-msg">No matches found for the selected week filter.</div>';
+                container.innerHTML = toolbarHtml + '<div class="status-msg">No newsletter issues match the selected week filter.</div>';
                 return;
             }
 
-            const weekBlocksHtml = targetWeeks.map(wk => {
-                const weekMatches = allMatchList.filter(mg => String(mg.info.week) === wk);
-                const visibleMatches = weekMatches.filter(mg => {
-                    if (!playerFilter) return true;
-                    const p1 = getDisplayName(mg.info.player_1).toLowerCase();
-                    const p2 = getDisplayName(mg.info.player_2).toLowerCase();
-                    return p1.includes(playerFilter) || p2.includes(playerFilter);
-                });
+            const issuesHtml = targetWeeks.map((wk, issueIdx) => {
+                const currentRankings = computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk);
+                const prevRankings = wk > 1 ? computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk - 1) : null;
 
-                if (visibleMatches.length === 0) return '';
+                const weekMatches = allMatchList.filter(mg => Number(mg.info.week) === wk);
+                const confNames = Object.keys(currentRankings).sort((a, b) => a.localeCompare(b));
 
-                let completedSets = 0;
-                let totalGamesPlayed = 0;
-                let totalWeekTurns = 0;
-                let longestGame = null;
-                let shortestGame = null;
-                const weekMonMap = {};
-                const weekPlayerHazard = {};
-                const confBuckets = {};
-
-                visibleMatches.forEach(mg => {
-                    const info = mg.info;
-                    const conf = info.conference ? String(info.conference).trim() : 'Main';
-                    if (!confBuckets[conf]) confBuckets[conf] = [];
-
-                    const p1 = getDisplayName(info.player_1);
-                    const p2 = getDisplayName(info.player_2);
-
-                    let p1Wins = 0;
-                    let p2Wins = 0;
-                    const gameSummaries = [];
-
-                    mg.games.sort((a, b) => Number(a.game_number) - Number(b.game_number)).forEach(g => {
-                        const wDisp = getDisplayName(g.winner);
-                        const turns = Number(g.turns || 0);
-                        if (wDisp) {
-                            totalGamesPlayed++;
-                            if (wDisp.toLowerCase() === p1.toLowerCase()) p1Wins++;
-                            else if (wDisp.toLowerCase() === p2.toLowerCase()) p2Wins++;
-                        }
-                        if (turns > 0) {
-                            totalWeekTurns += turns;
-                            const label = `${p1} vs. ${p2} (G${g.game_number})`;
-                            if (!longestGame || turns > longestGame.turns) longestGame = { turns, label };
-                            if (!shortestGame || turns < shortestGame.turns) shortestGame = { turns, label };
-                        }
-
-                        const gStats = statsByGameId[String(g.game_id)] || [];
-                        let gTopMon = null;
-                        gStats.forEach(st => {
-                            const stPlayerDisp = getDisplayName(st.player);
-                            const sp = st.pokemon || 'Unknown';
-                            const dKos = Number(st.direct_kos || 0);
-                            const iKos = Number(st.indirect_kos || 0);
-                            const totKos = dKos + iKos;
-                            const totDmg = Number(st.total_damage || 0);
-                            const hazDmg = Number(st.hazard_damage || 0);
-                            const takenDmg = Number(st.damage_taken || 0);
-                            const healedDmg = Number(st.damage_healed || 0);
-                            const surv = Number(st.survived || 0);
-
-                            if (!weekPlayerHazard[stPlayerDisp]) weekPlayerHazard[stPlayerDisp] = 0;
-                            weekPlayerHazard[stPlayerDisp] += hazDmg;
-
-                            const key = `${stPlayerDisp}::${sp}`;
-                            if (!weekMonMap[key]) {
-                                weekMonMap[key] = {
-                                    player: stPlayerDisp,
-                                    species: sp,
-                                    kos: 0,
-                                    directKos: 0,
-                                    damage: 0,
-                                    hazardDamage: 0,
-                                    tanked: 0,
-                                    survived: 0,
-                                    games: 0
-                                };
-                            }
-                            weekMonMap[key].kos += totKos;
-                            weekMonMap[key].directKos += dKos;
-                            weekMonMap[key].damage += totDmg;
-                            weekMonMap[key].hazardDamage += hazDmg;
-                            weekMonMap[key].tanked += (takenDmg + healedDmg);
-                            weekMonMap[key].survived += surv;
-                            weekMonMap[key].games += 1;
-
-                            if (!gTopMon || totKos > gTopMon.kos || (totKos === gTopMon.kos && totDmg > gTopMon.damage)) {
-                                gTopMon = { player: stPlayerDisp, species: sp, kos: totKos, damage: totDmg };
-                            }
-                        });
-
-                        if (wDisp) {
-                            const monNote = gTopMon && (gTopMon.kos > 0 || gTopMon.damage > 0)
-                                ? ` (${gTopMon.player}'s ${gTopMon.species}: ${gTopMon.kos} KOs, ${gTopMon.damage}% dmg)`
-                                : '';
-                            gameSummaries.push(`G${g.game_number}: ${wDisp} won${turns ? ` in ${turns}t` : ''}${monNote}`);
-                        }
+                // Editorial intro paragraph in plain, readable language
+                let completedCount = 0;
+                let sweepsCount = 0;
+                let threeGameCount = 0;
+                weekMatches.forEach(mg => {
+                    const p1 = getDisplayName(mg.info.player_1);
+                    const p2 = getDisplayName(mg.info.player_2);
+                    let w1 = 0, w2 = 0;
+                    mg.games.forEach(g => {
+                        const wd = getDisplayName(g.winner);
+                        if (wd.toLowerCase() === p1.toLowerCase()) w1++;
+                        else if (wd.toLowerCase() === p2.toLowerCase()) w2++;
                     });
-
-                    let headline = '';
-                    let narrative = '';
-                    if (p1Wins === 0 && p2Wins === 0) {
-                        headline = `${p1} vs. ${p2} — Match Pending`;
-                        narrative = `No completed games have been logged yet for this Week ${wk} matchup.`;
-                    } else {
-                        completedSets++;
-                        const p1WonSet = p1Wins > p2Wins;
-                        const winner = p1WonSet ? p1 : p2;
-                        const loser = p1WonSet ? p2 : p1;
-                        const wScore = Math.max(p1Wins, p2Wins);
-                        const lScore = Math.min(p1Wins, p2Wins);
-                        const marginPhrase = lScore === 0
-                            ? `swept ${loser} ${wScore}-${lScore}`
-                            : `edged out ${loser} in a ${wScore}-${lScore} series`;
-
-                        headline = `${winner} def. ${loser} (${wScore}-${lScore})`;
-                        narrative = `${winner} ${marginPhrase}. ${gameSummaries.join('; ')}.`;
+                    if (w1 > 0 || w2 > 0) {
+                        completedCount++;
+                        if (w1 === 0 || w2 === 0) sweepsCount++;
+                        else threeGameCount++;
                     }
-
-                    const hasReplayUrl = mg.games.some(g => g.replay_url && String(g.replay_url).trim() !== '');
-                    confBuckets[conf].push({ matchId: mg.info.match_id, hasReplayUrl, headline, narrative });
                 });
 
-                const weekMons = Object.values(weekMonMap);
-                const topSlayer = [...weekMons].sort((a, b) => b.kos - a.kos || b.damage - a.damage)[0];
-                const topDamageDealer = [...weekMons].sort((a, b) => b.damage - a.damage || b.kos - a.kos)[0];
-                const topWall = [...weekMons].sort((a, b) => b.tanked - a.tanked || b.survived - a.survived)[0];
-                const topHazardEntry = Object.entries(weekPlayerHazard).sort((a, b) => b[1] - a[1])[0];
+                const leaderNotes = confNames.map(conf => {
+                    const topPlayer = currentRankings[conf] && currentRankings[conf][0];
+                    if (!topPlayer) return '';
+                    return `<strong>${topPlayer.name}</strong> (${topPlayer.setWins}-${topPlayer.setLosses} sets, ${topPlayer.gameWins}-${topPlayer.gameLosses} games) holds the #1 spot in Conference ${conf}`;
+                }).filter(Boolean).join(', while ');
 
-                const leadSentence = completedSets > 0
-                    ? `Week ${wk} featured ${completedSets} completed ${completedSets === 1 ? 'series' : 'series'} across ${totalGamesPlayed} logged ${totalGamesPlayed === 1 ? 'game' : 'games'} (${totalWeekTurns} total turns). ` +
-                      (topSlayer && topSlayer.kos > 0
-                        ? `${topSlayer.player}'s ${topSlayer.species} led the week in knockouts with ${topSlayer.kos} KOs and ${topSlayer.damage}% total damage dealt.`
-                        : '')
-                    : `Week ${wk} currently has ${visibleMatches.length} scheduled ${visibleMatches.length === 1 ? 'matchup' : 'matchups'} awaiting results.`;
+                const editorialHtml = completedCount > 0
+                    ? `
+                        <p>Welcome to the <strong>Week ${wk}</strong> edition of the Season ${season} League Newsletter. Across ${completedCount} completed conference series this week, we saw ${sweepsCount} clean sweep${sweepsCount === 1 ? '' : 's'} and ${threeGameCount} three-game battle${threeGameCount === 1 ? '' : 's'}.</p>
+                        <p>In the updated conference power rankings, ${leaderNotes}.</p>
+                    `
+                    : `<p>Welcome to the <strong>Week ${wk}</strong> preview issue. Matches for Week ${wk} are currently underway, with standings reflecting results through Week ${Math.max(1, wk - 1)}.</p>`;
 
-                const confNames = Object.keys(confBuckets).sort((a, b) => a.localeCompare(b));
-                const confSectionsHtml = confNames.map(conf => {
-                    const bannerCls = getConfBannerClass(conf);
-                    const itemsHtml = confBuckets[conf].map(item => `
-                        <li class="wrecap-match-item">
-                            <div class="wrecap-match-headline">${item.headline}</div>
-                            <div>${item.narrative}</div>
-                            ${item.hasReplayUrl ? `
-                                <div class="wrecap-pbp-toggle">
-                                    <button type="button" class="pstats-btn-sm" onclick="togglePlayByPlay('${item.matchId}', false)">Play-by-Play (Key Moments)</button>
-                                    <button type="button" class="pstats-btn-sm" onclick="togglePlayByPlay('${item.matchId}', true)">Full Turn Log</button>
+                // Build Power Rankings cards per conference
+                const prCardsHtml = confNames.map(conf => {
+                    const list = currentRankings[conf] || [];
+                    const prevList = prevRankings && prevRankings[conf] ? prevRankings[conf] : [];
+                    const prevRankMap = {};
+                    prevList.forEach(item => { prevRankMap[item.name] = item.rank; });
+
+                    const rowsHtml = list.map(p => {
+                        const prevRank = prevRankMap[p.name];
+                        let deltaHtml = '<span class="nl-pr-delta delta-flat">&mdash;</span>';
+                        if (prevRank !== undefined) {
+                            const diff = prevRank - p.rank;
+                            if (diff > 0) deltaHtml = `<span class="nl-pr-delta delta-up">&#9650; ${diff}</span>`;
+                            else if (diff < 0) deltaHtml = `<span class="nl-pr-delta delta-down">&#9660; ${Math.abs(diff)}</span>`;
+                            else deltaHtml = `<span class="nl-pr-delta delta-flat">=</span>`;
+                        }
+
+                        const rankColorCls = p.rank === 1 ? 'nl-pr-rank-1' : p.rank === 2 ? 'nl-pr-rank-2' : p.rank === 3 ? 'nl-pr-rank-3' : '';
+                        const isHighlighted = playerFilter && p.name.toLowerCase().includes(playerFilter);
+                        const gameDiffStr = p.gameDiff > 0 ? `+${p.gameDiff}` : `${p.gameDiff}`;
+                        const koDiffStr = p.koDiff > 0 ? `+${p.koDiff}` : `${p.koDiff}`;
+
+                        const blurb = `${p.weekResult}. Sitting at ${p.setWins}-${p.setLosses} in sets (${p.gameWins}-${p.gameLosses} in games, ${gameDiffStr} game diff) with a ${koDiffStr} KO differential against Conference ${conf} rivals.`;
+
+                        return `
+                            <div class="nl-pr-row ${isHighlighted ? 'highlight-player' : ''}">
+                                <div class="nl-pr-rank-box">
+                                    <div class="nl-pr-rank-num ${rankColorCls}">#${p.rank}</div>
+                                    ${deltaHtml}
                                 </div>
-                                <div id="pbp-box-${item.matchId}" class="wrecap-pbp-box" style="display:none;"></div>
-                            ` : ''}
-                        </li>
-                    `).join('');
+                                <div class="nl-pr-main">
+                                    <div class="nl-pr-top-line">
+                                        <span class="nl-pr-name">${p.name}</span>
+                                        <span class="nl-pr-record">${p.setWins}-${p.setLosses} Sets (${p.gameWins}-${p.gameLosses} Games)</span>
+                                    </div>
+                                    <div class="nl-pr-blurb">${blurb}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
 
                     return `
-                        <div class="wrecap-conf-block">
-                            <div class="wrecap-conf-title ${bannerCls}">
-                                <span>Conference ${conf}</span>
-                                <span>${confBuckets[conf].length} ${confBuckets[conf].length === 1 ? 'Match' : 'Matches'}</span>
+                        <div class="nl-pr-card">
+                            <div class="nl-pr-header ${getConfBannerClass(conf)}">
+                                <span>Conference ${conf} Power Rankings</span>
+                                <span>Through Week ${wk}</span>
                             </div>
-                            <ul class="wrecap-match-list">${itemsHtml}</ul>
+                            <div class="nl-pr-list">${rowsHtml}</div>
                         </div>
                     `;
                 }).join('');
 
-                return `
-                    <div class="wrecap-week-card" id="wrecap-week-${wk}">
-                        <div class="wrecap-week-header">
-                            <span>Week ${wk} Written Recap</span>
-                            <button type="button" class="pstats-btn-sm" onclick="copyWeeklyRecapText('${wk}')">Copy Week ${wk} Recap</button>
-                        </div>
-                        <div class="wrecap-body">
-                            <div class="wrecap-lead">${leadSentence}</div>
-                            <div class="wrecap-highlights-grid">
-                                <div class="wrecap-stat-pill-card">
-                                    <div class="wrecap-stat-pill-title">KO Leader</div>
-                                    <div class="wrecap-stat-pill-val">${topSlayer && topSlayer.kos > 0 ? `${topSlayer.species} (${topSlayer.player}) &mdash; ${topSlayer.kos} KOs` : 'N/A'}</div>
-                                </div>
-                                <div class="wrecap-stat-pill-card">
-                                    <div class="wrecap-stat-pill-title">Top Damage Output</div>
-                                    <div class="wrecap-stat-pill-val">${topDamageDealer && topDamageDealer.damage > 0 ? `${topDamageDealer.species} (${topDamageDealer.player}) &mdash; ${topDamageDealer.damage}%` : 'N/A'}</div>
-                                </div>
-                                <div class="wrecap-stat-pill-card">
-                                    <div class="wrecap-stat-pill-title">Biggest Tank / Wall</div>
-                                    <div class="wrecap-stat-pill-val">${topWall && topWall.tanked > 0 ? `${topWall.species} (${topWall.player}) &mdash; ${topWall.tanked}% absorbed/healed` : 'N/A'}</div>
-                                </div>
-                                <div class="wrecap-stat-pill-card">
-                                    <div class="wrecap-stat-pill-title">Hazard Setter of the Week</div>
-                                    <div class="wrecap-stat-pill-val">${topHazardEntry && topHazardEntry[1] > 0 ? `${topHazardEntry[0]} &mdash; ${topHazardEntry[1]}% hazard dmg` : 'N/A'}</div>
-                                </div>
-                                <div class="wrecap-stat-pill-card">
-                                    <div class="wrecap-stat-pill-title">Longest Battle</div>
-                                    <div class="wrecap-stat-pill-val">${longestGame ? `${longestGame.turns} Turns (${longestGame.label})` : 'N/A'}</div>
-                                </div>
-                                <div class="wrecap-stat-pill-card">
-                                    <div class="wrecap-stat-pill-title">Fastest Battle</div>
-                                    <div class="wrecap-stat-pill-val">${shortestGame ? `${shortestGame.turns} Turns (${shortestGame.label})` : 'N/A'}</div>
-                                </div>
+                // Build Game & Set Highlights Write-Ups grouped by Conference
+                const confMatchesMap = {};
+                confNames.forEach(c => { confMatchesMap[c] = []; });
+                weekMatches.forEach(mg => {
+                    const conf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                    if (!confMatchesMap[conf]) confMatchesMap[conf] = [];
+                    confMatchesMap[conf].push(mg);
+                });
+
+                const highlightsHtml = Object.keys(confMatchesMap).sort((a, b) => a.localeCompare(b)).map(conf => {
+                    const matchesInConf = confMatchesMap[conf];
+                    if (matchesInConf.length === 0) return '';
+
+                    const storyCards = matchesInConf.map(mg => {
+                        const writeup = buildMatchHighlightWriteup(mg, wk, statsByGameId);
+                        const hasReplayUrl = mg.games.some(g => g.replay_url && String(g.replay_url).trim() !== '');
+                        return `
+                            <div class="nl-story-card">
+                                <h4 class="nl-story-headline">${writeup.headline}</h4>
+                                <p class="nl-story-text">${writeup.text}</p>
+                                ${hasReplayUrl ? `
+                                    <div class="nl-story-actions">
+                                        <button type="button" class="pstats-btn-sm" onclick="toggleReplayRecap('${mg.info.match_id}')">Toggle Game-by-Game Replay Notes</button>
+                                    </div>
+                                    <div id="pbp-box-${mg.info.match_id}" class="nl-pbp-box" style="display:none;"></div>
+                                ` : ''}
                             </div>
-                            ${confSectionsHtml}
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="nl-conf-recap-block">
+                            <div class="nl-conf-subheader ${getConfBannerClass(conf)}">
+                                <span>Conference ${conf} &mdash; Week ${wk} Matchup Highlights</span>
+                                <span>${matchesInConf.length} ${matchesInConf.length === 1 ? 'Series' : 'Series'}</span>
+                            </div>
+                            ${storyCards}
                         </div>
-                    </div>
+                    `;
+                }).join('');
+
+                const isNewestOverall = (wk === weeksDesc[0]);
+
+                return `
+                    <article class="nl-issue-card" id="nl-issue-${wk}">
+                        <div class="nl-masthead">
+                            <div>
+                                <div class="nl-kicker">${isNewestOverall ? 'Latest Edition &middot; ' : ''}Season ${season} Weekly Dispatch</div>
+                                <h2 class="nl-title">Week ${wk} Newsletter &amp; Conference Power Rankings</h2>
+                                <p class="nl-subtitle">Intra-conference standings, movement, and plain-English recaps from every Week ${wk} series</p>
+                            </div>
+                            <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('${wk}')">Copy Week ${wk} Issue</button>
+                        </div>
+
+                        <div class="nl-body">
+                            <div class="nl-editorial">${editorialHtml}</div>
+
+                            <section>
+                                <h3 class="nl-section-heading">
+                                    <span>Conference Power Rankings</span>
+                                    <span class="nl-section-sub">Ranked within each conference by set record, game differential, and KO margin</span>
+                                </h3>
+                                <div class="nl-pr-grid">${prCardsHtml}</div>
+                            </section>
+
+                            <section>
+                                <h3 class="nl-section-heading">
+                                    <span>Week ${wk} Game &amp; Set Highlights</span>
+                                    <span class="nl-section-sub">Series recaps and standout performances</span>
+                                </h3>
+                                ${highlightsHtml}
+                            </section>
+                        </div>
+                    </article>
                 `;
             }).join('');
 
-            container.innerHTML = toolbarHtml + (weekBlocksHtml || '<div class="status-msg">No recap entries matched the current filters.</div>');
+            container.innerHTML = toolbarHtml + issuesHtml;
         }
     </script>
 </body>
