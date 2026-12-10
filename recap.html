@@ -603,33 +603,78 @@
             if (!window._normalizedDraftCosts) {
                 window._normalizedDraftCosts = {};
                 for (const [key, val] of Object.entries(draftCosts)) {
-                    const normKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-                    window._normalizedDraftCosts[normKey] = Number(val);
+                    const normKey = String(key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (normKey) {
+                        window._normalizedDraftCosts[normKey] = Number(val);
+                    }
                 }
             }
 
-            const lookup = (name) => {
+            const lookupExactOrNorm = (name) => {
+                if (!name) return undefined;
                 if (draftCosts[name] !== undefined) return Number(draftCosts[name]);
-                const norm = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-                if (window._normalizedDraftCosts[norm] !== undefined) {
+                const norm = String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (norm && window._normalizedDraftCosts[norm] !== undefined) {
                     return window._normalizedDraftCosts[norm];
                 }
                 return undefined;
             };
 
-            let cost = lookup(species);
+            // 1. Exact or normalized match first (e.g., "Lopunny-Mega", "Mega Lopunny", "Charizard-Mega-X", "Lopunny")
+            let cost = lookupExactOrNorm(species);
             if (cost !== undefined) return cost;
 
-            if (species.includes('-Mega')) {
-                const base = species.split('-Mega')[0];
-                const baseCost = lookup(base);
-                if (baseCost !== undefined) return baseCost;
+            // 2. Mega forms: check explicit Mega variants ONLY — never fall back to base form cost
+            const isMegaSpecies = /-mega( |-|$)/i.test(species) || /^mega\s+/i.test(species);
+            if (isMegaSpecies) {
+                if (species.includes('-Mega')) {
+                    const idx = species.indexOf('-Mega');
+                    const base = species.slice(0, idx);
+                    const rest = species.slice(idx + 5);
+                    const suffix = rest.replace(/^-+/, '').replace(/-/g, ' ').trim();
+                    const megaCandidates = [
+                        `Mega ${base}${suffix ? ' ' + suffix : ''}`,
+                        `${base} Mega${suffix ? ' ' + suffix : ''}`,
+                        `${base}-Mega${rest}`,
+                        `${base} Mega`
+                    ];
+                    for (const c of megaCandidates) {
+                        cost = lookupExactOrNorm(c);
+                        if (cost !== undefined) return cost;
+                    }
+                }
+                return 0;
             }
 
-            const dashBase = species.split('-')[0];
-            if (dashBase !== species) {
-                const dashCost = lookup(dashBase);
-                if (dashCost !== undefined) return dashCost;
+            // 3. Regional forms (non-Mega)
+            const regionals = [
+                { tag: '-Alola', prefix: 'Alolan' },
+                { tag: '-Galar', prefix: 'Galarian' },
+                { tag: '-Hisui', prefix: 'Hisuian' },
+                { tag: '-Paldea', prefix: 'Paldean' }
+            ];
+            for (const r of regionals) {
+                if (species.includes(r.tag)) {
+                    const base = species.replace(r.tag, '');
+                    cost = lookupExactOrNorm(`${r.prefix} ${base}`)
+                        ?? lookupExactOrNorm(`${base}${r.tag}`)
+                        ?? lookupExactOrNorm(base);
+                    if (cost !== undefined) return cost;
+                }
+            }
+
+            // 4. Genie default forms
+            const genies = ['Thundurus', 'Landorus', 'Tornadus', 'Enamorus'];
+            if (genies.includes(species)) {
+                cost = lookupExactOrNorm(`${species}-Incarnate`) ?? lookupExactOrNorm(`${species} Incarnate`);
+                if (cost !== undefined) return cost;
+            }
+
+            // 5. Generic hyphenated form fallback for non-Mega forms only
+            if (species.includes('-')) {
+                const baseSpecies = species.split('-')[0];
+                cost = lookupExactOrNorm(baseSpecies);
+                if (cost !== undefined) return cost;
             }
 
             return 0;
@@ -826,7 +871,8 @@
         }
 
         function parseShowdownLogToNarrative(logText, p1Alias, p2Alias) {
-            const lines = String(logText || '').split(/\r?\n/);
+            const lines = String(logText || '').split(/?
+/);
             const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
             let currentTurn = 0;
             const leads = { p1: null, p2: null };
@@ -952,7 +998,10 @@
 
             const clone = el.cloneNode(true);
             clone.querySelectorAll('button, select, .nl-toolbar').forEach(n => n.remove());
-            const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
+            const text = clone.innerText.replace(/
+{3,}/g, '
+
+').trim();
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(() => {
@@ -1043,7 +1092,6 @@
 
             Object.keys(weeklyPerfByConf).sort((a, b) => a.localeCompare(b)).forEach(conf => {
                 const candidates = Object.values(weeklyPerfByConf[conf]).map(c => {
-                    // Overall Weekly Dominance Score: KOs + damage output + survivability/win impact + presence
                     const dominanceScore =
                         (c.totalKos * 115) +
                         (c.totalDamage * 0.85) +
@@ -1068,39 +1116,29 @@
                 );
                 const mvp = mvpSorted[0];
 
-                // Determine budget threshold for low-point Pokémon (<= 10 pts, or bottom 45% of known costs in this season)
+                // Low-point threshold: <= 10 pts when known draft costs exist
                 const knownCosts = Object.values(rawDraftCosts).filter(v => v > 0).sort((a, b) => a - b);
                 const lowPointCap = knownCosts.length > 0
-                    ? Math.max(8, knownCosts[Math.floor(knownCosts.length * 0.45)] || 10)
+                    ? Math.min(10, Math.max(6, knownCosts[Math.floor(knownCosts.length * 0.4)] || 10))
                     : 10;
 
-                // Filter to low-point Pokémon that actually produced meaningful results (at least 1 KO or >= 110% damage)
+                // Strictly prefer known low-point draft picks (cost > 0 && cost <= lowPointCap) with real weekly production
                 let nichePool = candidates.filter(c =>
                     c.cost > 0 &&
                     c.cost <= lowPointCap &&
                     (c.totalKos >= 1 || c.totalDamage >= 110)
                 );
 
-                // Avoid duplicating the exact same player+Pokémon as the overall MVP if another qualifying budget pick exists
                 const nonMvpNiche = nichePool.filter(c => !(c.owner === mvp.owner && c.species === mvp.species));
                 if (nonMvpNiche.length > 0) {
                     nichePool = nonMvpNiche;
                 }
 
-                // Fallback if draft costs are missing or no low-tier mon had a breakout week: pick least-brought mon with positive impact
-                if (nichePool.length === 0) {
-                    nichePool = candidates.filter(c =>
-                        !(c.owner === mvp.owner && c.species === mvp.species) &&
-                        (c.totalKos >= 1 || c.totalDamage >= 100)
-                    );
-                }
-
                 nichePool.forEach(c => {
-                    const effectiveCost = c.cost > 0 ? c.cost : 8;
-                    // Rarity weight rewards Pokémon brought sparingly across the season (1 game = 1.0x, 4 games = 0.5x, etc.)
+                    // Rarity weight rewards Pokémon brought sparingly across the season
                     const rarityWeight = 1 / Math.sqrt(Math.max(1, c.totalBroughtSoFar));
-                    // Budget efficiency emphasizes cheap point cost + rare appearances
-                    const costMultiplier = Math.pow(12 / effectiveCost, 1.25);
+                    // Budget multiplier rewards lower point cost
+                    const costMultiplier = Math.pow(12 / Math.max(1, c.cost), 1.35);
                     c.nicheValueScore = c.dominanceScore * costMultiplier * rarityWeight;
                 });
 
@@ -1347,14 +1385,18 @@
         }
 
         function renderSpotlightItemHtml(mon, badgeClass, badgeText, isNiche, playerFilter) {
-            if (!mon) return '';
+            if (!mon) {
+                return isNiche
+                    ? `<div class="nl-spotlight-item"><div class="nl-spotlight-content"><div class="nl-spotlight-badge-row"><span class="${badgeClass}">${badgeText}</span></div><div class="nl-spotlight-desc" style="color:#5f6368;">No low-point Pokémon qualified in this conference this week.</div></div></div>`
+                    : '';
+            }
             const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(mon.species, 'color') : '';
             const spriteHtml = spriteUrl
                 ? `<div class="nl-spotlight-sprite-box"><img src="${spriteUrl}" class="nl-spotlight-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" /></div>`
                 : '';
 
             const isHighlighted = playerFilter && mon.owner.toLowerCase().includes(playerFilter);
-            const costTag = mon.cost > 0 ? `${mon.cost} pts` : 'Budget pick';
+            const costTag = mon.cost > 0 ? `${mon.cost} pts` : 'Cost unlisted';
             const rarityTag = `${mon.totalBroughtSoFar} season game${mon.totalBroughtSoFar === 1 ? '' : 's'} brought`;
 
             const summaryLine = isNiche
@@ -1469,7 +1511,6 @@
                     `
                     : `<p>Welcome to the <strong>Week ${wk}</strong> preview issue. Matches for Week ${wk} are currently underway, with standings reflecting results through Week ${Math.max(1, wk - 1)}.</p>`;
 
-                // Build Conference Pokémon Spotlights (Standout MVP + High-Value Niche Pick)
                 const spotlightCardsHtml = confNames.map(conf => {
                     const spData = spotlightsByConf[conf] || { mvp: null, niche: null };
                     if (spData.mvp) spData.mvp.week = wk;
@@ -1495,7 +1536,6 @@
                     `;
                 }).join('');
 
-                // Build Power Rankings cards per conference
                 const prCardsHtml = confNames.map(conf => {
                     const list = currentRankings[conf] || [];
                     const prevList = prevRankings && prevRankings[conf] ? prevRankings[conf] : [];
@@ -1547,7 +1587,6 @@
                     `;
                 }).join('');
 
-                // Build Game & Set Highlights Write-Ups grouped by Conference
                 const confMatchesMap = {};
                 confNames.forEach(c => { confMatchesMap[c] = []; });
                 weekMatches.forEach(mg => {
