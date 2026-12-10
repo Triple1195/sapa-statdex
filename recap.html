@@ -1355,7 +1355,128 @@
             return rankingsByConf;
         }
 
-        function buildMatchHighlightWriteup(mg, wk, statsByGameId) {
+        function getEnteringStandingMap(allMatchList, statsByGameId, wk) {
+            // For wk > 1, entering standings are through wk - 1; for wk === 1, players enter 0-0 (unranked/equal).
+            const prevRanks = wk > 1 ? computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk - 1) : {};
+            const enteringMap = {};
+
+            Object.keys(prevRanks).forEach(conf => {
+                (prevRanks[conf] || []).forEach(p => {
+                    enteringMap[`${conf}::${p.name.toLowerCase()}`] = {
+                        rank: p.rank,
+                        setWins: p.setWins,
+                        setLosses: p.setLosses,
+                        wasUndefeated: p.setLosses === 0 && p.setWins > 0
+                    };
+                });
+            });
+            return enteringMap;
+        }
+
+        function buildMatchHighlightWriteup(mg, wk, statsByGameId, enteringMap = {}) {
+            const info = mg.info;
+            const conf = info.conference ? String(info.conference).trim() : 'Main';
+            const p1 = getDisplayName(info.player_1);
+            const p2 = getDisplayName(info.player_2);
+            const games = [...mg.games].sort((a, b) => Number(a.game_number) - Number(b.game_number));
+
+            let p1Wins = 0;
+            let p2Wins = 0;
+            const gameNotes = [];
+            let seriesTopMon = null;
+
+            games.forEach(g => {
+                const wDisp = getDisplayName(g.winner);
+                const turns = Number(g.turns || 0);
+                if (wDisp) {
+                    if (wDisp.toLowerCase() === p1.toLowerCase()) p1Wins++;
+                    else if (wDisp.toLowerCase() === p2.toLowerCase()) p2Wins++;
+                }
+
+                const gStats = statsByGameId[String(g.game_id)] || [];
+                let gMvp = null;
+                gStats.forEach(st => {
+                    const owner = getDisplayName(st.player);
+                    const sp = st.pokemon || 'Unknown';
+                    const kos = Number(st.direct_kos || 0) + Number(st.indirect_kos || 0);
+                    const dmg = Number(st.total_damage || 0);
+                    const score = (kos * 100) + dmg;
+
+                    if (!gMvp || score > gMvp.score) {
+                        gMvp = { owner, sp, kos, dmg, score };
+                    }
+                    if (!seriesTopMon || score > seriesTopMon.score) {
+                        seriesTopMon = { owner, sp, kos, dmg, score };
+                    }
+                });
+
+                if (wDisp) {
+                    let tempoPhrase = '';
+                    if (turns > 0 && turns <= 18) tempoPhrase = `in a fast ${turns}-turn blitz`;
+                    else if (turns >= 40) tempoPhrase = `after a grueling ${turns}-turn marathon`;
+                    else if (turns > 0) tempoPhrase = `in ${turns} turns`;
+
+                    const starPhrase = gMvp && (gMvp.kos > 0 || gMvp.dmg > 0)
+                        ? ` behind ${gMvp.owner}'s ${gMvp.sp} (${gMvp.kos} KO${gMvp.kos === 1 ? '' : 's'}, ${gMvp.dmg}% damage)`
+                        : '';
+
+                    gameNotes.push(`Game ${g.game_number} went to ${wDisp}${tempoPhrase ? ' ' + tempoPhrase : ''}${starPhrase}.`);
+                }
+            });
+
+            if (p1Wins === 0 && p2Wins === 0) {
+                return {
+                    headline: `${p1} vs. ${p2} — Awaiting Results`,
+                    text: `This Week ${wk} conference matchup between ${p1} and ${p2} has not been completed yet.`,
+                    upsetNote: null
+                };
+            }
+
+            const p1Won = p1Wins > p2Wins;
+            const winner = p1Won ? p1 : p2;
+            const loser = p1Won ? p2 : p1;
+            const wScore = Math.max(p1Wins, p2Wins);
+            const lScore = Math.min(p1Wins, p2Wins);
+
+            const winEntry = enteringMap[`${conf}::${winner.toLowerCase()}`];
+            const loseEntry = enteringMap[`${conf}::${loser.toLowerCase()}`];
+
+            const isRankUpset = Boolean(
+                winEntry && loseEntry &&
+                typeof winEntry.rank === 'number' && typeof loseEntry.rank === 'number' &&
+                winEntry.rank > loseEntry.rank &&
+                (loseEntry.rank - winEntry.rank) >= 2
+            );
+            const endedUndefeatedRun = Boolean(loseEntry && loseEntry.wasUndefeated);
+
+            let upsetCallout = '';
+            if (isRankUpset && endedUndefeatedRun) {
+                upsetCallout = ` Major upset alert: #${winEntry.rank} ${winner} knocked off #${loseEntry.rank} ${loser}, handing ${loser} their first loss of the season (${loseEntry.setWins}-0 entering Week ${wk}).`;
+            } else if (isRankUpset) {
+                upsetCallout = ` Upset alert: #${winEntry.rank} ${winner} took down higher-ranked #${loseEntry.rank} ${loser} (${loseEntry.setWins}-${loseEntry.setLosses} entering Week ${wk}).`;
+            } else if (endedUndefeatedRun) {
+                const rankLabel = loseEntry.rank ? `#${loseEntry.rank} ` : '';
+                upsetCallout = ` Undefeated run snapped: ${winner} handed ${rankLabel}${loser} their first defeat (${loseEntry.setWins}-0 entering Week ${wk}).`;
+            }
+
+            const headlinePrefix = (isRankUpset || endedUndefeatedRun) ? 'UPSET: ' : '';
+
+            const openingSentence = lScore === 0
+                ? `${winner} delivered a clean ${wScore}-${lScore} sweep over ${loser}.`
+                : `${winner} survived a tight ${wScore}-${lScore} back-and-forth set against ${loser}.`;
+
+            const standOutSentence = seriesTopMon && (seriesTopMon.kos > 0 || seriesTopMon.dmg > 0)
+                ? ` ${seriesTopMon.owner}'s ${seriesTopMon.sp} was the standout performer of the set.`
+                : '';
+
+            return {
+                headline: `${headlinePrefix}${winner} def. ${loser} (${wScore}-${lScore})`,
+                text: `${openingSentence}${upsetCallout} ${gameNotes.join(' ')}${standOutSentence}`,
+                upsetNote: upsetCallout ? upsetCallout.trim() : null
+            };
+        }
+
+
             const info = mg.info;
             const p1 = getDisplayName(info.player_1);
             const p2 = getDisplayName(info.player_2);
@@ -1552,10 +1673,22 @@
                     return `<strong>${topPlayer.name}</strong> (${topPlayer.setWins}-${topPlayer.setLosses} sets, ${topPlayer.gameWins}-${topPlayer.gameLosses} games) holds the #1 spot in Conference ${conf}`;
                 }).filter(Boolean).join(', while ');
 
+                const enteringMap = getEnteringStandingMap(allMatchList, statsByGameId, wk);
+                const weekUpsets = [];
+                weekMatches.forEach(mg => {
+                    const wu = buildMatchHighlightWriteup(mg, wk, statsByGameId, enteringMap);
+                    if (wu.upsetNote) weekUpsets.push(wu.upsetNote);
+                });
+
+                const upsetSummaryHtml = weekUpsets.length > 0
+                    ? `<p><strong>Notable Upsets &amp; Streak Breakers:</strong> ${weekUpsets.join(' ')}</p>`
+                    : '';
+
                 const editorialHtml = completedCount > 0
                     ? `
                         <p>Welcome to the <strong>Week ${wk}</strong> edition of the Season ${season} League Newsletter. Across ${completedCount} completed conference series this week, we saw ${sweepsCount} clean sweep${sweepsCount === 1 ? '' : 's'} and ${threeGameCount} three-game battle${threeGameCount === 1 ? '' : 's'}.</p>
                         <p>In the updated conference power rankings, ${leaderNotes}.</p>
+                        ${upsetSummaryHtml}
                     `
                     : `<p>Welcome to the <strong>Week ${wk}</strong> preview issue. Matches for Week ${wk} are currently underway, with standings reflecting results through Week ${Math.max(1, wk - 1)}.</p>`;
 
@@ -1648,7 +1781,7 @@
                     if (matchesInConf.length === 0) return '';
 
                     const storyCards = matchesInConf.map(mg => {
-                        const writeup = buildMatchHighlightWriteup(mg, wk, statsByGameId);
+                        const writeup = buildMatchHighlightWriteup(mg, wk, statsByGameId, enteringMap);
                         const hasReplayUrl = mg.games.some(g => g.replay_url && String(g.replay_url).trim() !== '');
                         return `
                             <div class="nl-story-card">
