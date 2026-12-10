@@ -354,6 +354,15 @@
             line-height: 1.45;
         }
 
+        .nl-spotlight-intel {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #e0e0e0;
+            font-size: 12px;
+            color: #3c4043;
+            line-height: 1.45;
+        }
+
         /* Conference Power Rankings Grid */
         .nl-pr-grid {
             display: grid;
@@ -590,6 +599,8 @@
 
         const replayJsonCache = {};
         const replayParsedCache = {};
+        const replayMonIntelCache = {};
+        const replayIntelFetchInFlight = new Set();
         const openPlayByPlayMatches = new Set();
 
         window.playerAliasesMap = {};
@@ -980,6 +991,281 @@
             return { summaryText, totalTurns: currentTurn };
         }
 
+        function normalizeMonLookupKey(species) {
+            return String(species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+
+        function parseShowdownMonIntel(logText, p1Alias, p2Alias) {
+            const lines = String(logText || '').split(/\r?\n/);
+            const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
+            const nickSpeciesBySlot = { p1: {}, p2: {} };
+            const activeSpeciesByPosition = {};
+            const monIntelBySideSp = {};
+            let currentTurn = 0;
+            const lastMoveBySide = { p1: null, p2: null };
+
+            const getSideSlot = (posOrSlot) => {
+                const s = String(posOrSlot || '');
+                if (s.startsWith('p1')) return 'p1';
+                if (s.startsWith('p2')) return 'p2';
+                return null;
+            };
+
+            const parseActor = (actorToken) => {
+                const m = String(actorToken || '').match(/^(p[12][a-z]?):\s*(.+)$/);
+                if (!m) return { pos: null, side: getSideSlot(actorToken), nick: String(actorToken || '').trim() };
+                return { pos: m[1], side: getSideSlot(m[1]), nick: m[2].trim() };
+            };
+
+            const resolvePlayerName = (side) => {
+                if (side === 'p1') return playersBySlot.p1;
+                if (side === 'p2') return playersBySlot.p2;
+                return 'Opponent';
+            };
+
+            const ensureIntel = (side, sp) => {
+                if (!side || !sp || sp === 'Unknown') return null;
+                const key = `${side}::${normalizeMonLookupKey(sp)}`;
+                if (!monIntelBySideSp[key]) {
+                    monIntelBySideSp[key] = {
+                        species: sp,
+                        moves: [],
+                        items: [],
+                        kos: []
+                    };
+                }
+                return monIntelBySideSp[key];
+            };
+
+            const recordMove = (side, sp, mv) => {
+                const d = ensureIntel(side, sp);
+                const cleanMv = String(mv || '').trim();
+                if (d && cleanMv && !d.moves.includes(cleanMv)) {
+                    d.moves.push(cleanMv);
+                }
+            };
+
+            const recordItem = (side, sp, it) => {
+                const d = ensureIntel(side, sp);
+                const cleanIt = String(it || '').trim();
+                if (d && cleanIt && !d.items.includes(cleanIt)) {
+                    d.items.push(cleanIt);
+                }
+            };
+
+            const recordSpecies = (side, pos, nick, rawDetails) => {
+                if (!side) return null;
+                const cleanSp = cleanShowdownSpeciesName(rawDetails);
+                if (cleanSp && cleanSp !== 'Unknown') {
+                    if (nick) nickSpeciesBySlot[side][nick] = cleanSp;
+                    if (pos) activeSpeciesByPosition[pos] = cleanSp;
+                    ensureIntel(side, cleanSp);
+                    return cleanSp;
+                }
+                if (pos && activeSpeciesByPosition[pos]) return activeSpeciesByPosition[pos];
+                if (nick && nickSpeciesBySlot[side][nick]) return nickSpeciesBySlot[side][nick];
+                return nick || 'Unknown Pokémon';
+            };
+
+            for (const rawLine of lines) {
+                if (!rawLine || !rawLine.startsWith('|')) continue;
+                const parts = rawLine.slice(1).split('|');
+                const cmd = parts[0];
+
+                if (cmd === 'player') {
+                    const slot = parts[1];
+                    const rawName = (parts[2] || '').trim();
+                    if ((slot === 'p1' || slot === 'p2') && rawName) {
+                        playersBySlot[slot] = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
+                    }
+                } else if (cmd === 'turn') {
+                    currentTurn = Number(parts[1] || 0);
+                } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
+                    const actor = parseActor(parts[1]);
+                    recordSpecies(actor.side, actor.pos, actor.nick, parts[2]);
+                } else if (cmd === '-mega') {
+                    const actor = parseActor(parts[1]);
+                    const curSp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    const stone = (parts[3] || '').trim();
+                    let megaSp = curSp;
+                    if (curSp && !curSp.includes('-Mega') && !/^Mega\s+/i.test(curSp)) {
+                        const lowStone = stone.toLowerCase();
+                        if (lowStone.endsWith('ite x')) megaSp = `${curSp}-Mega-X`;
+                        else if (lowStone.endsWith('ite y')) megaSp = `${curSp}-Mega-Y`;
+                        else megaSp = `${curSp}-Mega`;
+                        if (actor.pos) activeSpeciesByPosition[actor.pos] = megaSp;
+                        if (actor.side && actor.nick) nickSpeciesBySlot[actor.side][actor.nick] = megaSp;
+                    }
+                    if (stone) {
+                        recordItem(actor.side, megaSp, stone);
+                        recordItem(actor.side, curSp, stone);
+                    }
+                } else if (cmd === 'move') {
+                    const actor = parseActor(parts[1]);
+                    const moveName = (parts[2] || '').trim();
+                    const targetActor = parseActor(parts[3]);
+                    const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    if (actor.side && sp && moveName) {
+                        recordMove(actor.side, sp, moveName);
+                        lastMoveBySide[actor.side] = {
+                            turn: currentTurn,
+                            attackerSide: actor.side,
+                            attackerSp: sp,
+                            move: moveName,
+                            targetSide: targetActor.side,
+                            targetSp: recordSpecies(targetActor.side, targetActor.pos, targetActor.nick, null)
+                        };
+                    }
+                } else if (cmd === '-item' || cmd === '-enditem') {
+                    const actor = parseActor(parts[1]);
+                    const itemName = (parts[2] || '').trim();
+                    const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    if (actor.side && sp && itemName) {
+                        recordItem(actor.side, sp, itemName);
+                    }
+                } else if (cmd === '-activate') {
+                    const actor = parseActor(parts[1]);
+                    const eff = (parts[2] || '').trim();
+                    if (eff.toLowerCase().startsWith('item:')) {
+                        const itemName = eff.split(':').slice(1).join(':').trim();
+                        const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                        if (actor.side && sp && itemName) {
+                            recordItem(actor.side, sp, itemName);
+                        }
+                    }
+                } else if (cmd === 'faint') {
+                    const actor = parseActor(parts[1]);
+                    const victimSp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    const oppSide = actor.side === 'p1' ? 'p2' : (actor.side === 'p2' ? 'p1' : null);
+                    const lm = oppSide ? lastMoveBySide[oppSide] : null;
+                    if (oppSide && lm && lm.turn === currentTurn && lm.attackerSp) {
+                        const attIntel = ensureIntel(oppSide, lm.attackerSp);
+                        if (attIntel) {
+                            attIntel.kos.push({
+                                turn: currentTurn,
+                                victim: victimSp || 'opponent',
+                                victimOwner: resolvePlayerName(actor.side),
+                                move: lm.move
+                            });
+                        }
+                    }
+                }
+            }
+
+            return monIntelBySideSp;
+        }
+
+        async function fetchReplayMonIntel(game) {
+            const jsonUrl = buildReplayJsonUrl(game.replay_url);
+            if (!jsonUrl) return null;
+            if (replayMonIntelCache[jsonUrl]) return replayMonIntelCache[jsonUrl];
+
+            let data = replayJsonCache[jsonUrl];
+            if (!data) {
+                const resp = await fetch(jsonUrl);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                data = await resp.json();
+                replayJsonCache[jsonUrl] = data;
+            }
+            const logText = data && (data.log || data.battlelog || '');
+            if (!logText) return null;
+
+            const intelMap = parseShowdownMonIntel(logText, getDisplayName(game.player_1), getDisplayName(game.player_2));
+            replayMonIntelCache[jsonUrl] = intelMap;
+            return intelMap;
+        }
+
+        function lookupMonIntelAcrossGames(games, playerName, species) {
+            const targetOwner = String(getDisplayName ? getDisplayName(playerName) : playerName || '').toLowerCase();
+            const targetSpNorm = normalizeMonLookupKey(species);
+            const baseSpNorm = normalizeMonLookupKey(String(species || '').split('-')[0]);
+
+            const moves = [];
+            const items = [];
+            const kos = [];
+
+            (games || []).forEach(g => {
+                const jsonUrl = buildReplayJsonUrl(g.replay_url);
+                if (!jsonUrl || !replayMonIntelCache[jsonUrl]) return;
+                const intelMap = replayMonIntelCache[jsonUrl];
+
+                const p1Disp = String(getDisplayName ? getDisplayName(g.player_1) : g.player_1 || '').toLowerCase();
+                const p2Disp = String(getDisplayName ? getDisplayName(g.player_2) : g.player_2 || '').toLowerCase();
+                let side = null;
+                if (targetOwner && p1Disp === targetOwner) side = 'p1';
+                else if (targetOwner && p2Disp === targetOwner) side = 'p2';
+
+                const candidateSides = side ? [side] : ['p1', 'p2'];
+                candidateSides.forEach(s => {
+                    Object.entries(intelMap).forEach(([k, val]) => {
+                        if (!k.startsWith(`${s}::`)) return;
+                        const kSp = k.split('::')[1] || '';
+                        if (kSp === targetSpNorm || (baseSpNorm && kSp.startsWith(baseSpNorm))) {
+                            (val.moves || []).forEach(m => { if (!moves.includes(m)) moves.push(m); });
+                            (val.items || []).forEach(it => { if (!items.includes(it)) items.push(it); });
+                            (val.kos || []).forEach(ko => {
+                                const label = `T${ko.turn} vs. ${ko.victim} (${ko.move})`;
+                                if (!kos.includes(label)) kos.push(label);
+                            });
+                        }
+                    });
+                });
+            });
+
+            return { moves, items, kos };
+        }
+
+        function buildMonIntelSummaryLine(intel) {
+            if (!intel) return '';
+            const bits = [];
+            if (intel.kos && intel.kos.length > 0) {
+                bits.push(`<strong>Key KOs:</strong> ${intel.kos.join(', ')}`);
+            }
+            if (intel.items && intel.items.length > 0) {
+                bits.push(`<strong>Item${intel.items.length === 1 ? '' : 's'}:</strong> ${intel.items.join(', ')}`);
+            }
+            if (intel.moves && intel.moves.length > 0) {
+                bits.push(`<strong>Revealed Moves:</strong> ${intel.moves.join(', ')}`);
+            }
+            return bits.length > 0 ? `<div class="nl-spotlight-intel">${bits.join(' &middot; ')}</div>` : '';
+        }
+
+        function prefetchReplayIntelForMatches(matchList) {
+            const urlsToFetch = new Set();
+            (matchList || []).forEach(mg => {
+                (mg.games || []).forEach(g => {
+                    const url = buildReplayJsonUrl(g.replay_url);
+                    if (url && !replayMonIntelCache[url] && !replayIntelFetchInFlight.has(url)) {
+                        urlsToFetch.add(url);
+                    }
+                });
+            });
+
+            if (urlsToFetch.size === 0) return;
+
+            const promises = Array.from(urlsToFetch).map(async url => {
+                replayIntelFetchInFlight.add(url);
+                try {
+                    const resp = await fetch(url);
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+                    replayJsonCache[url] = data;
+                    const logText = data && (data.log || data.battlelog || '');
+                    if (logText) {
+                        replayMonIntelCache[url] = parseShowdownMonIntel(logText, '', '');
+                    }
+                } catch (_) {
+                    // Ignore network/CORS errors silently so rendering remains resilient
+                } finally {
+                    replayIntelFetchInFlight.delete(url);
+                }
+            });
+
+            Promise.allSettled(promises).then(() => {
+                renderNewsletter();
+            });
+        }
+
         async function fetchReplayNarrative(game) {
             const jsonUrl = buildReplayJsonUrl(game.replay_url);
             if (!jsonUrl) throw new Error('No replay URL logged');
@@ -1196,9 +1482,24 @@
                     a.totalBroughtSoFar - b.totalBroughtSoFar
                 );
 
+                const confWeekGames = [];
+                allMatchList.forEach(mg => {
+                    if (Number(mg.info.week) !== wk) return;
+                    const mConf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                    if (mConf === conf) {
+                        (mg.games || []).forEach(g => confWeekGames.push(g));
+                    }
+                });
+
+                const attachIntel = (monObj) => {
+                    if (!monObj) return null;
+                    monObj.intel = lookupMonIntelAcrossGames(confWeekGames, monObj.owner, monObj.species);
+                    return monObj;
+                };
+
                 spotlightsByConf[conf] = {
-                    mvp,
-                    niche: nichePool[0] || null
+                    mvp: attachIntel(mvp),
+                    niche: attachIntel(nichePool[0] || null)
                 };
             });
 
@@ -1465,8 +1766,20 @@
                 ? `${winner} delivered a clean ${wScore}-${lScore} sweep over ${loser}.`
                 : `${winner} survived a tight ${wScore}-${lScore} back-and-forth set against ${loser}.`;
 
+            let standoutIntelNote = '';
+            if (seriesTopMon && (seriesTopMon.kos > 0 || seriesTopMon.dmg > 0)) {
+                const topIntel = lookupMonIntelAcrossGames(games, seriesTopMon.owner, seriesTopMon.sp);
+                const detailBits = [];
+                if (topIntel.kos.length > 0) detailBits.push(`key KOs: ${topIntel.kos.join(', ')}`);
+                if (topIntel.items.length > 0) detailBits.push(`item: ${topIntel.items.join(', ')}`);
+                if (topIntel.moves.length > 0) detailBits.push(`moves: ${topIntel.moves.join(', ')}`);
+                if (detailBits.length > 0) {
+                    standoutIntelNote = ` (${detailBits.join('; ')})`;
+                }
+            }
+
             const standOutSentence = seriesTopMon && (seriesTopMon.kos > 0 || seriesTopMon.dmg > 0)
-                ? ` ${seriesTopMon.owner}'s ${seriesTopMon.sp} was the standout performer of the set.`
+                ? ` ${seriesTopMon.owner}'s ${seriesTopMon.sp} was the standout performer of the set${standoutIntelNote}.`
                 : '';
 
             return {
@@ -1495,6 +1808,8 @@
                 ? `Drafted at <strong>${costTag}</strong> and brought in just <strong>${mon.totalBroughtSoFar} game${mon.totalBroughtSoFar === 1 ? '' : 's'}</strong> this season, ${mon.species} erupted in Week ${mon.week || ''} for <strong>${mon.totalKos} KO${mon.totalKos === 1 ? '' : 's'}</strong> and <strong>${mon.totalDamage}% damage</strong> across ${mon.gamesThisWeek} game${mon.gamesThisWeek === 1 ? '' : 's'} (${mon.survivedCount} survival${mon.survivedCount === 1 ? '' : 's'}).`
                 : `Led all Conference ${mon.conf} Pokémon this week with <strong>${mon.totalKos} KO${mon.totalKos === 1 ? '' : 's'}</strong> (${mon.directKos} direct, ${mon.indirectKos} indirect) and <strong>${mon.totalDamage}% total damage</strong> across ${mon.gamesThisWeek} game${mon.gamesThisWeek === 1 ? '' : 's'} (${mon.gamesWon}-${mon.gamesThisWeek - mon.gamesWon} record, ${mon.survivedCount} survival${mon.survivedCount === 1 ? '' : 's'}).`;
 
+            const intelHtml = buildMonIntelSummaryLine(mon.intel);
+
             return `
                 <div class="nl-spotlight-item ${isHighlighted ? 'highlight-player' : ''}">
                     ${spriteHtml}
@@ -1505,6 +1820,7 @@
                         </div>
                         <div class="nl-spotlight-title">${mon.owner}'s ${mon.species}</div>
                         <div class="nl-spotlight-desc">${summaryLine}</div>
+                        ${intelHtml}
                     </div>
                 </div>
             `;
@@ -1776,6 +2092,9 @@
             }).join('');
 
             container.innerHTML = toolbarHtml + issuesHtml;
+
+            const visibleMatches = allMatchList.filter(mg => targetWeeks.includes(Number(mg.info.week)));
+            prefetchReplayIntelForMatches(visibleMatches);
         }
     </script>
 </body>
