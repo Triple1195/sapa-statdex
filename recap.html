@@ -492,7 +492,8 @@
                 return null;
             }
 
-            const httpUrl = TURSO_DB_URL.replace('libsql://', 'https://');\n            const response = await fetch(`${httpUrl}/v2/pipeline`, {
+            const httpUrl = TURSO_DB_URL.replace('libsql://', 'https://');
+            const response = await fetch(`${httpUrl}/v2/pipeline`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${TURSO_READONLY_TOKEN}`,
@@ -646,7 +647,8 @@
             if (!replayUrl) return '';
             const trimmed = String(replayUrl).trim();
             if (!trimmed) return '';
-            if (/\.json(\?|#|$)/i.test(trimmed)) return trimmed;\n            const clean = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '');
+            if (/\.json(\?|#|$)/i.test(trimmed)) return trimmed;
+            const clean = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '');
             return `${clean}.json`;
         }
 
@@ -656,7 +658,8 @@
         }
 
         function parseShowdownLogToNarrative(logText, p1Alias, p2Alias) {
-            const lines = String(logText || '').split(/\r?\n/);
+            const lines = String(logText || '').split(/\r?
+/);
             const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
             let currentTurn = 0;
             const leads = { p1: null, p2: null };
@@ -761,12 +764,14 @@
                 try {
                     const { summaryText, jsonUrl } = await fetchReplayNarrative(g);
                     parts.push(`
-                        <div class="nl-pbp-game-title">Game ${g.game_number} <span class="nl-pbp-meta">&middot; <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Replay JSON</a></span></div>\n                        <div>${summaryText}</div>
+                        <div class="nl-pbp-game-title">Game ${g.game_number} <span class="nl-pbp-meta">&middot; <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Replay JSON</a></span></div>
+                        <div>${summaryText}</div>
                     `);
                 } catch (err) {
                     const jsonUrl = buildReplayJsonUrl(g.replay_url);
                     parts.push(`
-                        <div class="nl-pbp-game-title">Game ${g.game_number}</div>\n                        <div class="nl-pbp-meta" style="color:#d93025;">Could not fetch replay JSON (${err.message}). <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Open JSON</a></div>
+                        <div class="nl-pbp-game-title">Game ${g.game_number}</div>
+                        <div class="nl-pbp-meta" style="color:#d93025;">Could not fetch replay JSON (${err.message}). <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Open JSON</a></div>
                     `);
                 }
             }
@@ -1070,8 +1075,10 @@
                         <strong style="font-size:13.5px; color:#202124;">Season ${season} Weekly Dispatch</strong>
                         <span style="font-size:12px; color:#5f6368; margin-left:8px;">
                             ${weekFilter === 'all' ? `Showing all ${targetWeeks.length} issues (most recent at top)` : `Viewing Week ${weekFilter} Issue`}
-                        </span>\n                    </div>
-                    <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('all')">Copy Visible Newsletter</button>\n                </div>
+                        </span>
+                    </div>
+                    <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('all')">Copy Visible Newsletter</button>
+                </div>
             `;
 
             if (targetWeeks.length === 0) {
@@ -1114,7 +1121,8 @@
 
                 const editorialHtml = completedCount > 0
                     ? `
-                        <p>Welcome to the <strong>Week ${wk}</strong> edition of the Season ${season} League Newsletter. Across ${completedCount} completed conference series this week, we saw ${sweepsCount} clean sweep${sweepsCount === 1 ? '' : 's'} and ${threeGameCount} three-game battle${threeGameCount === 1 ? '' : 's'}.</p>\n                        <p>In the updated conference power rankings, ${leaderNotes}.</p>
+                        <p>Welcome to the <strong>Week ${wk}</strong> edition of the Season ${season} League Newsletter. Across ${completedCount} completed conference series this week, we saw ${sweepsCount} clean sweep${sweepsCount === 1 ? '' : 's'} and ${threeGameCount} three-game battle${threeGameCount === 1 ? '' : 's'}.</p>
+                        <p>In the updated conference power rankings, ${leaderNotes}.</p>
                     `
                     : `<p>Welcome to the <strong>Week ${wk}</strong> preview issue. Matches for Week ${wk} are currently underway, with standings reflecting results through Week ${Math.max(1, wk - 1)}.</p>`;
 
@@ -1130,7 +1138,8 @@
                         let deltaHtml = '<span class="nl-pr-delta delta-flat">&mdash;</span>';
                         if (prevRank !== undefined) {
                             const diff = prevRank - p.rank;
-                            if (diff > 0) deltaHtml = `<span class="nl-pr-delta delta-up">&#9650; ${diff}</span>`;\n                            else if (diff < 0) deltaHtml = `<span class="nl-pr-delta delta-down">&#9660; ${Math.abs(diff)}</span>`;
+                            if (diff > 0) deltaHtml = `<span class="nl-pr-delta delta-up">&#9650; ${diff}</span>`;
+                            else if (diff < 0) deltaHtml = `<span class="nl-pr-delta delta-down">&#9660; ${Math.abs(diff)}</span>`;
                             else deltaHtml = `<span class="nl-pr-delta delta-flat">=</span>`;
                         }
 
@@ -1149,17 +1158,22 @@
                                 </div>
                                 <div class="nl-pr-main">
                                     <div class="nl-pr-top-line">
-                                        <span class="nl-pr-name">${p.name}</span>\n                                        <span class="nl-pr-record">${p.setWins}-${p.setLosses} Sets (${p.gameWins}-${p.gameLosses} Games)</span>
-                                    </div>\n                                    <div class="nl-pr-blurb">${blurb}</div>
-                                </div>\n                            </div>
+                                        <span class="nl-pr-name">${p.name}</span>
+                                        <span class="nl-pr-record">${p.setWins}-${p.setLosses} Sets (${p.gameWins}-${p.gameLosses} Games)</span>
+                                    </div>
+                                    <div class="nl-pr-blurb">${blurb}</div>
+                                </div>
+                            </div>
                         `;
                     }).join('');
 
                     return `
                         <div class="nl-pr-card">
                             <div class="nl-pr-header ${getConfBannerClass(conf)}">
-                                <span>Conference ${conf} Power Rankings</span>\n                                <span>Through Week ${wk}</span>
-                            </div>\n                            <div class="nl-pr-list">${rowsHtml}</div>
+                                <span>Conference ${conf} Power Rankings</span>
+                                <span>Through Week ${wk}</span>
+                            </div>
+                            <div class="nl-pr-list">${rowsHtml}</div>
                         </div>
                     `;
                 }).join('');
@@ -1182,10 +1196,12 @@
                         const hasReplayUrl = mg.games.some(g => g.replay_url && String(g.replay_url).trim() !== '');
                         return `
                             <div class="nl-story-card">
-                                <h4 class="nl-story-headline">${writeup.headline}</h4>\n                                <p class="nl-story-text">${writeup.text}</p>
+                                <h4 class="nl-story-headline">${writeup.headline}</h4>
+                                <p class="nl-story-text">${writeup.text}</p>
                                 ${hasReplayUrl ? `
                                     <div class="nl-story-actions">
-                                        <button type="button" class="pstats-btn-sm" onclick="toggleReplayRecap('${mg.info.match_id}')">Toggle Game-by-Game Replay Notes</button>\n                                    </div>
+                                        <button type="button" class="pstats-btn-sm" onclick="toggleReplayRecap('${mg.info.match_id}')">Toggle Game-by-Game Replay Notes</button>
+                                    </div>
                                     <div id="pbp-box-${mg.info.match_id}" class="nl-pbp-box" style="display:none;"></div>
                                 ` : ''}
                             </div>
@@ -1195,7 +1211,8 @@
                     return `
                         <div class="nl-conf-recap-block">
                             <div class="nl-conf-subheader ${getConfBannerClass(conf)}">
-                                <span>Conference ${conf} &mdash; Week ${wk} Matchup Highlights</span>\n                                <span>${matchesInConf.length} ${matchesInConf.length === 1 ? 'Series' : 'Series'}</span>
+                                <span>Conference ${conf} &mdash; Week ${wk} Matchup Highlights</span>
+                                <span>${matchesInConf.length} ${matchesInConf.length === 1 ? 'Series' : 'Series'}</span>
                             </div>
                             ${storyCards}
                         </div>
@@ -1208,24 +1225,32 @@
                     <article class="nl-issue-card" id="nl-issue-${wk}">
                         <div class="nl-masthead">
                             <div>
-                                <div class="nl-kicker">${isNewestOverall ? 'Latest Edition &middot; ' : ''}Season ${season} Weekly Dispatch</div>\n                                <h2 class="nl-title">Week ${wk} Newsletter &amp; Conference Power Rankings</h2>
-                                <p class="nl-subtitle">Intra-conference standings, movement, and plain-English recaps from every Week ${wk} series</p>\n                            </div>
-                            <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('${wk}')">Copy Week ${wk} Issue</button>\n                        </div>
+                                <div class="nl-kicker">${isNewestOverall ? 'Latest Edition &middot; ' : ''}Season ${season} Weekly Dispatch</div>
+                                <h2 class="nl-title">Week ${wk} Newsletter &amp; Conference Power Rankings</h2>
+                                <p class="nl-subtitle">Intra-conference standings, movement, and plain-English recaps from every Week ${wk} series</p>
+                            </div>
+                            <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('${wk}')">Copy Week ${wk} Issue</button>
+                        </div>
 
                         <div class="nl-body">
                             <div class="nl-editorial">${editorialHtml}</div>
 
                             <section>
                                 <h3 class="nl-section-heading">
-                                    <span>Conference Power Rankings</span>\n                                    <span class="nl-section-sub">Ranked within each conference by set record, game differential, and KO margin</span>
-                                </h3>\n                                <div class="nl-pr-grid">${prCardsHtml}</div>\n                            </section>
+                                    <span>Conference Power Rankings</span>
+                                    <span class="nl-section-sub">Ranked within each conference by set record, game differential, and KO margin</span>
+                                </h3>
+                                <div class="nl-pr-grid">${prCardsHtml}</div>
+                            </section>
 
                             <section>
                                 <h3 class="nl-section-heading">
-                                    <span>Week ${wk} Game &amp; Set Highlights</span>\n                                    <span class="nl-section-sub">Series recaps and standout performances</span>
+                                    <span>Week ${wk} Game &amp; Set Highlights</span>
+                                    <span class="nl-section-sub">Series recaps and standout performances</span>
                                 </h3>
                                 ${highlightsHtml}
-                            </section>\n                        </div>
+                            </section>
+                        </div>
                     </article>
                 `;
             }).join('');
