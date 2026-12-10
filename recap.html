@@ -245,6 +245,115 @@
             letter-spacing: 0;
         }
 
+        /* Pokémon Spotlight Grid */
+        .nl-spotlights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 16px;
+        }
+
+        .nl-spotlight-conf-card {
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        .nl-spotlight-pair {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nl-spotlight-item {
+            padding: 12px 14px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .nl-spotlight-item:last-child {
+            border-bottom: none;
+        }
+
+        .nl-spotlight-item.highlight-player {
+            background-color: #e8f0fe;
+        }
+
+        .nl-spotlight-sprite-box {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .nl-spotlight-sprite {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        .nl-spotlight-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .nl-spotlight-badge-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 3px;
+        }
+
+        .nl-badge-mvp {
+            background: #fef7e0;
+            color: #b06000;
+            border: 1px solid #fde293;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .nl-badge-niche {
+            background: #e6f4ea;
+            color: #137333;
+            border: 1px solid #ceead6;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .nl-badge-meta {
+            font-size: 11px;
+            font-weight: 700;
+            color: #5f6368;
+        }
+
+        .nl-spotlight-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #202124;
+            margin-bottom: 3px;
+        }
+
+        .nl-spotlight-desc {
+            font-size: 13px;
+            color: #3c4043;
+            line-height: 1.45;
+        }
+
         /* Conference Power Rankings Grid */
         .nl-pr-grid {
             display: grid;
@@ -476,6 +585,8 @@
     <script>
         let rawMatches = [];
         let rawStats = [];
+        let rawDraftCosts = {};
+        let totalSeasonBudget = 120;
 
         const replayJsonCache = {};
         const replayParsedCache = {};
@@ -485,6 +596,44 @@
         window.displayToTagMap = {};
 
         window.addEventListener('DOMContentLoaded', () => { initApp(); });
+
+        function resolvePokemonDraftCost(species, draftCosts) {
+            if (!species || !draftCosts) return 0;
+
+            if (!window._normalizedDraftCosts) {
+                window._normalizedDraftCosts = {};
+                for (const [key, val] of Object.entries(draftCosts)) {
+                    const normKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    window._normalizedDraftCosts[normKey] = Number(val);
+                }
+            }
+
+            const lookup = (name) => {
+                if (draftCosts[name] !== undefined) return Number(draftCosts[name]);
+                const norm = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (window._normalizedDraftCosts[norm] !== undefined) {
+                    return window._normalizedDraftCosts[norm];
+                }
+                return undefined;
+            };
+
+            let cost = lookup(species);
+            if (cost !== undefined) return cost;
+
+            if (species.includes('-Mega')) {
+                const base = species.split('-Mega')[0];
+                const baseCost = lookup(base);
+                if (baseCost !== undefined) return baseCost;
+            }
+
+            const dashBase = species.split('-')[0];
+            if (dashBase !== species) {
+                const dashCost = lookup(dashBase);
+                if (dashCost !== undefined) return dashCost;
+            }
+
+            return 0;
+        }
 
         async function tursoQuery(statements) {
             if (typeof TURSO_DB_URL === 'undefined' || typeof TURSO_READONLY_TOKEN === 'undefined' || TURSO_READONLY_TOKEN.includes("YOUR_READ_ONLY_TOKEN")) {
@@ -603,6 +752,14 @@
                               JOIN matches m ON g.match_id = m.match_id
                               WHERE m.season = ?`,
                         args: [season]
+                    },
+                    {
+                        sql: `SELECT pokemon_name, draft_cost FROM pokemon_draft_costs WHERE season = ?`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT total_draft_budget FROM seasons WHERE season = ?`,
+                        args: [season]
                     }
                 ]);
 
@@ -611,10 +768,21 @@
                 rawMatches = results[0] || [];
                 rawStats = results[1] || [];
 
+                rawDraftCosts = {};
+                window._normalizedDraftCosts = null;
+                if (results[2]) {
+                    results[2].forEach(row => {
+                        rawDraftCosts[row.pokemon_name] = Number(row.draft_cost || 0);
+                    });
+                }
+
+                if (results[3] && results[3][0] && results[3][0].total_draft_budget) {
+                    totalSeasonBudget = Number(results[3][0].total_draft_budget);
+                }
+
                 const urlParams = new URLSearchParams(window.location.search);
                 const requestedWeek = urlParams.get('week');
 
-                // Sort descending so the most recent week appears first
                 const weeksDesc = [...new Set(rawMatches.map(m => Number(m.week)))].sort((a, b) => b - a);
                 const weekSelect = document.getElementById('weekSelect');
                 weekSelect.innerHTML = '<option value="all">All Weeks (Newest First)</option>';
@@ -797,8 +965,161 @@
             }
         }
 
+        function computeWeeklyPokemonSpotlights(allMatchList, statsByGameId, wk) {
+            // 1. Track cumulative games brought across the season up to week `wk` per conference
+            const cumulativeGamesBroughtByConf = {};
+
+            allMatchList.forEach(mg => {
+                const matchWk = Number(mg.info.week);
+                if (matchWk > wk) return;
+                const conf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                if (!cumulativeGamesBroughtByConf[conf]) cumulativeGamesBroughtByConf[conf] = {};
+
+                mg.games.forEach(g => {
+                    const gStats = statsByGameId[String(g.game_id)] || [];
+                    gStats.forEach(st => {
+                        const sp = st.pokemon || 'Unknown';
+                        const owner = getDisplayName(st.player);
+                        const key = `${owner}::${sp}`;
+                        cumulativeGamesBroughtByConf[conf][key] = (cumulativeGamesBroughtByConf[conf][key] || 0) + 1;
+                    });
+                });
+            });
+
+            // 2. Aggregate Week `wk` performance per player-Pokémon in each conference
+            const weeklyPerfByConf = {};
+
+            allMatchList.forEach(mg => {
+                if (Number(mg.info.week) !== wk) return;
+                const conf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                if (!weeklyPerfByConf[conf]) weeklyPerfByConf[conf] = {};
+
+                mg.games.forEach(g => {
+                    const gStats = statsByGameId[String(g.game_id)] || [];
+                    gStats.forEach(st => {
+                        const species = st.pokemon || 'Unknown';
+                        const owner = getDisplayName(st.player);
+                        const key = `${owner}::${species}`;
+
+                        if (!weeklyPerfByConf[conf][key]) {
+                            const cost = resolvePokemonDraftCost(species, rawDraftCosts);
+                            const totalBroughtSoFar = (cumulativeGamesBroughtByConf[conf] && cumulativeGamesBroughtByConf[conf][key]) || 1;
+                            weeklyPerfByConf[conf][key] = {
+                                species,
+                                owner,
+                                conf,
+                                cost,
+                                totalBroughtSoFar,
+                                gamesThisWeek: 0,
+                                gamesWon: 0,
+                                directKos: 0,
+                                indirectKos: 0,
+                                totalKos: 0,
+                                totalDamage: 0,
+                                damageHealed: 0,
+                                survivedCount: 0,
+                                activeTurns: 0
+                            };
+                        }
+
+                        const entry = weeklyPerfByConf[conf][key];
+                        const dKo = Number(st.direct_kos || 0);
+                        const iKo = Number(st.indirect_kos || 0);
+                        entry.gamesThisWeek += 1;
+                        entry.gamesWon += Number(st.battle_won || 0);
+                        entry.directKos += dKo;
+                        entry.indirectKos += iKo;
+                        entry.totalKos += (dKo + iKo);
+                        entry.totalDamage += Number(st.total_damage || 0);
+                        entry.damageHealed += Number(st.damage_healed || 0);
+                        entry.survivedCount += Number(st.survived || 0);
+                        entry.activeTurns += Number(st.active_turns || 0);
+                    });
+                });
+            });
+
+            // 3. Score candidates for Overall Standout MVP and High-Value Niche Pick
+            const spotlightsByConf = {};
+
+            Object.keys(weeklyPerfByConf).sort((a, b) => a.localeCompare(b)).forEach(conf => {
+                const candidates = Object.values(weeklyPerfByConf[conf]).map(c => {
+                    // Overall Weekly Dominance Score: KOs + damage output + survivability/win impact + presence
+                    const dominanceScore =
+                        (c.totalKos * 115) +
+                        (c.totalDamage * 0.85) +
+                        (c.damageHealed * 0.25) +
+                        (c.survivedCount * 22) +
+                        (c.gamesWon * 28) +
+                        (c.activeTurns * 1.5);
+
+                    return { ...c, dominanceScore };
+                });
+
+                if (candidates.length === 0) {
+                    spotlightsByConf[conf] = { mvp: null, niche: null };
+                    return;
+                }
+
+                // Overall Standout MVP
+                const mvpSorted = [...candidates].sort((a, b) =>
+                    b.dominanceScore - a.dominanceScore ||
+                    b.totalKos - a.totalKos ||
+                    b.totalDamage - a.totalDamage
+                );
+                const mvp = mvpSorted[0];
+
+                // Determine budget threshold for low-point Pokémon (<= 10 pts, or bottom 45% of known costs in this season)
+                const knownCosts = Object.values(rawDraftCosts).filter(v => v > 0).sort((a, b) => a - b);
+                const lowPointCap = knownCosts.length > 0
+                    ? Math.max(8, knownCosts[Math.floor(knownCosts.length * 0.45)] || 10)
+                    : 10;
+
+                // Filter to low-point Pokémon that actually produced meaningful results (at least 1 KO or >= 110% damage)
+                let nichePool = candidates.filter(c =>
+                    c.cost > 0 &&
+                    c.cost <= lowPointCap &&
+                    (c.totalKos >= 1 || c.totalDamage >= 110)
+                );
+
+                // Avoid duplicating the exact same player+Pokémon as the overall MVP if another qualifying budget pick exists
+                const nonMvpNiche = nichePool.filter(c => !(c.owner === mvp.owner && c.species === mvp.species));
+                if (nonMvpNiche.length > 0) {
+                    nichePool = nonMvpNiche;
+                }
+
+                // Fallback if draft costs are missing or no low-tier mon had a breakout week: pick least-brought mon with positive impact
+                if (nichePool.length === 0) {
+                    nichePool = candidates.filter(c =>
+                        !(c.owner === mvp.owner && c.species === mvp.species) &&
+                        (c.totalKos >= 1 || c.totalDamage >= 100)
+                    );
+                }
+
+                nichePool.forEach(c => {
+                    const effectiveCost = c.cost > 0 ? c.cost : 8;
+                    // Rarity weight rewards Pokémon brought sparingly across the season (1 game = 1.0x, 4 games = 0.5x, etc.)
+                    const rarityWeight = 1 / Math.sqrt(Math.max(1, c.totalBroughtSoFar));
+                    // Budget efficiency emphasizes cheap point cost + rare appearances
+                    const costMultiplier = Math.pow(12 / effectiveCost, 1.25);
+                    c.nicheValueScore = c.dominanceScore * costMultiplier * rarityWeight;
+                });
+
+                nichePool.sort((a, b) =>
+                    b.nicheValueScore - a.nicheValueScore ||
+                    a.cost - b.cost ||
+                    a.totalBroughtSoFar - b.totalBroughtSoFar
+                );
+
+                spotlightsByConf[conf] = {
+                    mvp,
+                    niche: nichePool[0] || null
+                };
+            });
+
+            return spotlightsByConf;
+        }
+
         function computeCumulativeConferenceRankings(allMatchList, statsByGameId, upToWeekNum) {
-            // Build conference player pool across entire season so every player in the conference is ranked
             const confPlayers = {};
             const playerStats = {};
 
@@ -834,7 +1155,6 @@
                 ensurePlayer(conf, p2);
             });
 
-            // Accumulate stats for weeks <= upToWeekNum
             allMatchList.forEach(mg => {
                 const info = mg.info;
                 const wk = Number(info.week);
@@ -903,7 +1223,6 @@
                 }
             });
 
-            // Compute power index within each conference and sort
             const rankingsByConf = {};
             Object.keys(confPlayers).sort((a, b) => a.localeCompare(b)).forEach(conf => {
                 const list = Array.from(confPlayers[conf]).map(name => {
@@ -915,7 +1234,6 @@
                     const koDiff = st.kos - st.fainted;
                     const netDmgPerGame = gamesPlayed > 0 ? (st.damageDealt - st.damageTaken) / gamesPlayed : 0;
 
-                    // Power Rating Formula: balances set wins, game differential, KO differential, and net damage efficiency
                     const powerScore =
                         (st.setWins * 100) +
                         (setWinRate * 40) +
@@ -1028,6 +1346,36 @@
             };
         }
 
+        function renderSpotlightItemHtml(mon, badgeClass, badgeText, isNiche, playerFilter) {
+            if (!mon) return '';
+            const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(mon.species, 'color') : '';
+            const spriteHtml = spriteUrl
+                ? `<div class="nl-spotlight-sprite-box"><img src="${spriteUrl}" class="nl-spotlight-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" /></div>`
+                : '';
+
+            const isHighlighted = playerFilter && mon.owner.toLowerCase().includes(playerFilter);
+            const costTag = mon.cost > 0 ? `${mon.cost} pts` : 'Budget pick';
+            const rarityTag = `${mon.totalBroughtSoFar} season game${mon.totalBroughtSoFar === 1 ? '' : 's'} brought`;
+
+            const summaryLine = isNiche
+                ? `Drafted at <strong>${costTag}</strong> and brought in just <strong>${mon.totalBroughtSoFar} game${mon.totalBroughtSoFar === 1 ? '' : 's'}</strong> this season, ${mon.species} erupted in Week ${mon.week || ''} for <strong>${mon.totalKos} KO${mon.totalKos === 1 ? '' : 's'}</strong> and <strong>${mon.totalDamage}% damage</strong> across ${mon.gamesThisWeek} game${mon.gamesThisWeek === 1 ? '' : 's'} (${mon.survivedCount} survival${mon.survivedCount === 1 ? '' : 's'}).`
+                : `Led all Conference ${mon.conf} Pokémon this week with <strong>${mon.totalKos} KO${mon.totalKos === 1 ? '' : 's'}</strong> (${mon.directKos} direct, ${mon.indirectKos} indirect) and <strong>${mon.totalDamage}% total damage</strong> across ${mon.gamesThisWeek} game${mon.gamesThisWeek === 1 ? '' : 's'} (${mon.gamesWon}-${mon.gamesThisWeek - mon.gamesWon} record, ${mon.survivedCount} survival${mon.survivedCount === 1 ? '' : 's'}).`;
+
+            return `
+                <div class="nl-spotlight-item ${isHighlighted ? 'highlight-player' : ''}">
+                    ${spriteHtml}
+                    <div class="nl-spotlight-content">
+                        <div class="nl-spotlight-badge-row">
+                            <span class="${badgeClass}">${badgeText}</span>
+                            <span class="nl-badge-meta">${costTag} &middot; ${rarityTag}</span>
+                        </div>
+                        <div class="nl-spotlight-title">${mon.owner}'s ${mon.species}</div>
+                        <div class="nl-spotlight-desc">${summaryLine}</div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderNewsletter() {
             const container = document.getElementById('newsletterContainer');
             if (!container) return;
@@ -1059,7 +1407,6 @@
                 statsByGameId[gid].push(st);
             });
 
-            // Most recent week first
             const weeksDesc = [...new Set(allMatchList.map(mg => Number(mg.info.week)))].sort((a, b) => b - a);
             const targetWeeks = weekFilter === 'all'
                 ? weeksDesc
@@ -1082,14 +1429,14 @@
                 return;
             }
 
-            const issuesHtml = targetWeeks.map((wk, issueIdx) => {
+            const issuesHtml = targetWeeks.map(wk => {
                 const currentRankings = computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk);
                 const prevRankings = wk > 1 ? computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk - 1) : null;
+                const spotlightsByConf = computeWeeklyPokemonSpotlights(allMatchList, statsByGameId, wk);
 
                 const weekMatches = allMatchList.filter(mg => Number(mg.info.week) === wk);
                 const confNames = Object.keys(currentRankings).sort((a, b) => a.localeCompare(b));
 
-                // Editorial intro paragraph in plain, readable language
                 let completedCount = 0;
                 let sweepsCount = 0;
                 let threeGameCount = 0;
@@ -1121,6 +1468,32 @@
                         <p>In the updated conference power rankings, ${leaderNotes}.</p>
                     `
                     : `<p>Welcome to the <strong>Week ${wk}</strong> preview issue. Matches for Week ${wk} are currently underway, with standings reflecting results through Week ${Math.max(1, wk - 1)}.</p>`;
+
+                // Build Conference Pokémon Spotlights (Standout MVP + High-Value Niche Pick)
+                const spotlightCardsHtml = confNames.map(conf => {
+                    const spData = spotlightsByConf[conf] || { mvp: null, niche: null };
+                    if (spData.mvp) spData.mvp.week = wk;
+                    if (spData.niche) spData.niche.week = wk;
+
+                    const innerBody = (spData.mvp || spData.niche)
+                        ? `
+                            <div class="nl-spotlight-pair">
+                                ${renderSpotlightItemHtml(spData.mvp, 'nl-badge-mvp', 'Conference Standout MVP', false, playerFilter)}
+                                ${renderSpotlightItemHtml(spData.niche, 'nl-badge-niche', 'High-Value Niche Pick', true, playerFilter)}
+                            </div>
+                        `
+                        : `<div style="padding:14px; font-size:13px; color:#5f6368;">No battle stats recorded yet for Conference ${conf} in Week ${wk}.</div>`;
+
+                    return `
+                        <div class="nl-spotlight-conf-card">
+                            <div class="nl-pr-header ${getConfBannerClass(conf)}">
+                                <span>Conference ${conf} Pokémon Spotlights</span>
+                                <span>Week ${wk}</span>
+                            </div>
+                            ${innerBody}
+                        </div>
+                    `;
+                }).join('');
 
                 // Build Power Rankings cards per conference
                 const prCardsHtml = confNames.map(conf => {
@@ -1208,7 +1581,7 @@
                         <div class="nl-conf-recap-block">
                             <div class="nl-conf-subheader ${getConfBannerClass(conf)}">
                                 <span>Conference ${conf} &mdash; Week ${wk} Matchup Highlights</span>
-                                <span>${matchesInConf.length} ${matchesInConf.length === 1 ? 'Series' : 'Series'}</span>
+                                <span>${matchesInConf.length} Series</span>
                             </div>
                             ${storyCards}
                         </div>
@@ -1223,13 +1596,21 @@
                             <div>
                                 <div class="nl-kicker">${isNewestOverall ? 'Latest Edition &middot; ' : ''}Season ${season} Weekly Dispatch</div>
                                 <h2 class="nl-title">Week ${wk} Newsletter &amp; Conference Power Rankings</h2>
-                                <p class="nl-subtitle">Intra-conference standings, movement, and plain-English recaps from every Week ${wk} series</p>
+                                <p class="nl-subtitle">Intra-conference standings, Pokémon spotlights, and plain-English recaps from every Week ${wk} series</p>
                             </div>
                             <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('${wk}')">Copy Week ${wk} Issue</button>
                         </div>
 
                         <div class="nl-body">
                             <div class="nl-editorial">${editorialHtml}</div>
+
+                            <section>
+                                <h3 class="nl-section-heading">
+                                    <span>Week ${wk} Pokémon Spotlights</span>
+                                    <span class="nl-section-sub">Top overall performer &amp; best low-point, low-usage breakout per conference</span>
+                                </h3>
+                                <div class="nl-spotlights-grid">${spotlightCardsHtml}</div>
+                            </section>
 
                             <section>
                                 <h3 class="nl-section-heading">
