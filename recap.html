@@ -789,7 +789,7 @@
                         args: [season]
                     },
                     {
-                        sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon, s.nickname, s.faint_type, s.faint_source, s.faint_move,
+                        sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon, s.faint_type, s.faint_source, s.faint_move,
                                      s.direct_kos, s.indirect_kos, s.self_kos, s.total_damage, s.direct_damage, s.indirect_damage,
                                      s.hazard_damage, s.hits_taken, s.damage_taken, s.damage_healed, s.active_turns, s.survived, s.fainted, s.battle_won
                               FROM match_pokemon_stats s
@@ -873,17 +873,49 @@
         function parseShowdownLogToNarrative(logText, p1Alias, p2Alias) {
             const lines = String(logText || '').split(/\r?\n/);
             const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
+            // Track species per slot+nickname and current active species per slot (e.g., p1a, p1b, p1)
+            const nickSpeciesBySlot = { p1: {}, p2: {} };
+            const activeSpeciesByPosition = {};
+            const baseSlotRoster = { p1: [], p2: [] };
             let currentTurn = 0;
             const leads = { p1: null, p2: null };
             const milestones = [];
 
-            const parseActor = (actorToken) => {
-                const m = String(actorToken || '').match(/^(p[12])[a-z]?:\s*(.+)$/);
-                if (!m) return { slot: null, nick: actorToken || '' };
-                return { slot: m[1], nick: m[2].trim() };
+            const getSideSlot = (posOrSlot) => {
+                const s = String(posOrSlot || '');
+                if (s.startsWith('p1')) return 'p1';
+                if (s.startsWith('p2')) return 'p2';
+                return null;
             };
 
-            const resolvePlayer = (slot) => (slot === 'p1' ? playersBySlot.p1 : slot === 'p2' ? playersBySlot.p2 : 'Player');
+            const parseActor = (actorToken) => {
+                const m = String(actorToken || '').match(/^(p[12][a-z]?):\s*(.+)$/);
+                if (!m) return { pos: null, side: getSideSlot(actorToken), nick: String(actorToken || '').trim() };
+                return { pos: m[1], side: getSideSlot(m[1]), nick: m[2].trim() };
+            };
+
+            const resolvePlayer = (side) => (side === 'p1' ? playersBySlot.p1 : side === 'p2' ? playersBySlot.p2 : 'Player');
+
+            const recordSpecies = (side, pos, nick, rawDetails) => {
+                if (!side) return null;
+                const cleanSp = cleanShowdownSpeciesName(rawDetails);
+                if (cleanSp && cleanSp !== 'Unknown') {
+                    if (nick) {
+                        nickSpeciesBySlot[side][nick] = cleanSp;
+                    }
+                    if (pos) {
+                        activeSpeciesByPosition[pos] = cleanSp;
+                    }
+                    return cleanSp;
+                }
+                if (pos && activeSpeciesByPosition[pos]) {
+                    return activeSpeciesByPosition[pos];
+                }
+                if (nick && nickSpeciesBySlot[side][nick]) {
+                    return nickSpeciesBySlot[side][nick];
+                }
+                return nick || 'Unknown Pokémon';
+            };
 
             for (const rawLine of lines) {
                 if (!rawLine || !rawLine.startsWith('|')) continue;
@@ -896,24 +928,44 @@
                     if ((slot === 'p1' || slot === 'p2') && rawName) {
                         playersBySlot[slot] = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
                     }
+                } else if (cmd === 'poke') {
+                    const side = getSideSlot(parts[1]);
+                    const sp = cleanShowdownSpeciesName(parts[2]);
+                    if (side && sp && sp !== 'Unknown') {
+                        baseSlotRoster[side].push(sp);
+                        nickSpeciesBySlot[side][sp] = sp;
+                    }
                 } else if (cmd === 'turn') {
                     currentTurn = Number(parts[1] || 0);
-                } else if (cmd === 'switch' || cmd === 'drag') {
+                } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
                     const actor = parseActor(parts[1]);
-                    const species = cleanShowdownSpeciesName(parts[2]);
-                    if (actor.slot && !leads[actor.slot]) {
-                        leads[actor.slot] = `${resolvePlayer(actor.slot)}'s ${species}`;
+                    const species = recordSpecies(actor.side, actor.pos, actor.nick, parts[2]);
+                    if (cmd !== 'replace' && actor.side && !leads[actor.side]) {
+                        leads[actor.side] = `${resolvePlayer(actor.side)}'s ${species}`;
                     }
                 } else if (cmd === '-mega') {
                     const actor = parseActor(parts[1]);
-                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.slot)}'s ${actor.nick} Mega Evolved`);
+                    // parts[3] in Showdown is often the Mega Stone (e.g., Lopunnite); keep real species name
+                    const currentSp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    let megaDisplay = currentSp;
+                    if (currentSp && !currentSp.includes('-Mega') && !/^Mega\s+/i.test(currentSp)) {
+                        const stone = (parts[3] || '').trim().toLowerCase();
+                        if (stone.endsWith('ite x')) megaDisplay = `${currentSp}-Mega-X`;
+                        else if (stone.endsWith('ite y')) megaDisplay = `${currentSp}-Mega-Y`;
+                        else megaDisplay = `${currentSp}-Mega`;
+                        if (actor.pos) activeSpeciesByPosition[actor.pos] = megaDisplay;
+                        if (actor.side && actor.nick) nickSpeciesBySlot[actor.side][actor.nick] = megaDisplay;
+                    }
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.side)}'s ${megaDisplay} Mega Evolved`);
                 } else if (cmd === '-terastallize') {
                     const actor = parseActor(parts[1]);
+                    const species = recordSpecies(actor.side, actor.pos, actor.nick, null);
                     const teraType = (parts[2] || '').trim();
-                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.slot)}'s ${actor.nick} Terastallized (${teraType})`);
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.side)}'s ${species} Terastallized (${teraType})`);
                 } else if (cmd === 'faint') {
                     const actor = parseActor(parts[1]);
-                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.slot)}'s ${actor.nick} went down`);
+                    const species = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.side)}'s ${species} went down`);
                 } else if (cmd === 'win') {
                     const rawWinner = (parts[1] || '').trim();
                     const mappedWinner = typeof getDisplayName === 'function' ? getDisplayName(rawWinner) : rawWinner;
