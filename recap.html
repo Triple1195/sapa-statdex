@@ -658,8 +658,7 @@
         }
 
         function parseShowdownLogToNarrative(logText, p1Alias, p2Alias) {
-            const lines = String(logText || '').split(/\r?
-/);
+            const lines = String(logText || '').split(/\r?\n/);
             const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
             let currentTurn = 0;
             const leads = { p1: null, p2: null };
@@ -785,10 +784,7 @@
 
             const clone = el.cloneNode(true);
             clone.querySelectorAll('button, select, .nl-toolbar').forEach(n => n.remove());
-            const text = clone.innerText.replace(/
-{3,}/g, '
-
-').trim();
+            const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(() => {
