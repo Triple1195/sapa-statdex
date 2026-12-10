@@ -1445,7 +1445,7 @@
                 winEntry && loseEntry &&
                 typeof winEntry.rank === 'number' && typeof loseEntry.rank === 'number' &&
                 winEntry.rank > loseEntry.rank &&
-                (loseEntry.rank - winEntry.rank) >= 2
+                (winEntry.rank - loseEntry.rank) >= 2
             );
             const endedUndefeatedRun = Boolean(loseEntry && loseEntry.wasUndefeated);
 
