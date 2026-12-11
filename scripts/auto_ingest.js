@@ -36,10 +36,7 @@ const REPLAY_HOSTS = [
   { name: "PokePorch", baseUrl: "https://replay.pokeporch.net" }
 ];
 
-async function searchReplaysAcrossHosts(sdPlayer1, sdPlayer2, format) {
-  const combined = [];
-  const seenIds = new Set();
-
+async function searchReplaysAcrossHosts(sdPlayer1, sdPlayer2, format, seasonStartTime, playoffEndTime) {
   for (const host of REPLAY_HOSTS) {
     let searchUrl = `${host.baseUrl}/search.json?user=${encodeURIComponent(sdPlayer1)}&user2=${encodeURIComponent(sdPlayer2)}`;
     if (format) {
@@ -54,17 +51,22 @@ async function searchReplaysAcrossHosts(sdPlayer1, sdPlayer2, format) {
       const json = await response.json();
       await sleep(150);
 
-      if (Array.isArray(json)) {
-        for (const battle of json) {
-          const idKey = `${host.baseUrl}::${battle.id}`;
-          if (battle && battle.id && !seenIds.has(idKey)) {
-            seenIds.add(idKey);
-            combined.push({
-              ...battle,
-              _hostBaseUrl: host.baseUrl,
-              _hostName: host.name
-            });
-          }
+      if (Array.isArray(json) && json.length > 0) {
+        const validBattles = json
+          .filter((battle) => {
+            const t = Number(battle.uploadtime);
+            return battle && battle.id && t >= seasonStartTime && t < playoffEndTime;
+          })
+          .map((battle) => ({
+            ...battle,
+            _hostBaseUrl: host.baseUrl,
+            _hostName: host.name
+          }));
+
+        // Stop here if this host has valid replays within the season window;
+        // only fall back to the secondary host if nothing is found.
+        if (validBattles.length > 0) {
+          return validBattles;
         }
       }
     } catch (err) {
@@ -72,7 +74,7 @@ async function searchReplaysAcrossHosts(sdPlayer1, sdPlayer2, format) {
     }
   }
 
-  return combined;
+  return [];
 }
 
 async function fetchReplayJsonForBattle(battle) {
@@ -206,17 +208,18 @@ async function runIngest() {
         const sdPlayer2 = resolveShowdownName(player_2);
 
         try {
-          const json = await searchReplaysAcrossHosts(sdPlayer1, sdPlayer2, format);
+          const filteredJson = await searchReplaysAcrossHosts(
+            sdPlayer1,
+            sdPlayer2,
+            format,
+            seasonStartTime,
+            playoffEndTime
+          );
 
-          if (!json || json.length === 0) {
+          if (!filteredJson || filteredJson.length === 0) {
             continue;
           }
 
-          // Filter replays to only include matches within the regular season window
-          const filteredJson = json.filter(battle => {
-            const t = Number(battle.uploadtime);
-            return t >= seasonStartTime && t < playoffEndTime;
-          });
           filteredJson.sort((a, b) => Number(a.uploadtime) - Number(b.uploadtime));
 
           // Ensure game set grouping: cap to 3 games and ensure they happen within a 4-hour window of game 1
