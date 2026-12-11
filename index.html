@@ -595,6 +595,307 @@
         .rank-1 { background: #fce8b2; font-weight: 700; }
         .rank-2 { background: #e8eaed; }
         .rank-3 { background: #f9cb9c; }
+
+        /* Pokemon Stats Tab Styles */
+        .pstats-toolbar {
+            background: var(--card-bg, #ffffff);
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .pstats-search-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .pstats-autocomplete-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 260px;
+            max-width: 440px;
+        }
+
+        .pstats-search-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 7px 10px;
+            font-size: 13px;
+            border: 1px solid #bdc1c6;
+            border-radius: 4px;
+        }
+
+        .pstats-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid #9ca3af;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 900;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            display: none;
+        }
+
+        .pstats-dropdown.open {
+            display: block;
+        }
+
+        .pstats-dropdown-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 12.5px;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .pstats-dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .pstats-dropdown-item:hover,
+        .pstats-dropdown-item.highlighted {
+            background-color: #e6f4ea;
+            color: #137333;
+        }
+
+        .pstats-dropdown-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .pstats-dropdown-meta {
+            font-size: 11px;
+            color: #5f6368;
+        }
+
+        .pstats-chips-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .pstats-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #e6f4ea;
+            color: #137333;
+            border: 1px solid #188038;
+            border-radius: 16px;
+            padding: 3px 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .pstats-chip-remove {
+            background: none;
+            border: none;
+            color: #137333;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 13px;
+            line-height: 1;
+        }
+
+        .pstats-chip-remove:hover {
+            color: #d93025;
+        }
+
+        .pstats-btn-sm {
+            background-color: #f1f3f4;
+            color: #202124;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 4px 9px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .pstats-btn-sm:hover {
+            background-color: #e8eaed;
+        }
+
+        .pstats-mon-block {
+            margin-bottom: 24px;
+        }
+
+        .pstats-mon-banner {
+            background: linear-gradient(90deg, #1f2937 0%, #374151 100%);
+            color: #ffffff;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 800;
+            border-radius: 4px 4px 0 0;
+            border: 1px solid #9ca3af;
+            border-bottom: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pstats-combined-card {
+            background: #ffffff;
+            border: 1px solid #9ca3af;
+            border-radius: 0 0 4px 4px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow-x: auto;
+            margin-bottom: 14px;
+        }
+
+        .pstats-sub-header {
+            background-color: #b7b7b7;
+            color: #000000;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-top: 1px solid #9ca3af;
+            border-bottom: 1px solid #9ca3af;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pstats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.5px;
+            min-width: 820px;
+        }
+
+        .pstats-table th,
+        .pstats-table td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 5px 8px;
+            text-align: left;
+        }
+
+        .pstats-table th {
+            background-color: #f3f4f6;
+            color: #374151;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pstats-table tr:nth-child(even) td {
+            background-color: #fafafa;
+        }
+
+        .pstats-table tr:hover td {
+            background-color: #f1f3f4;
+        }
+
+        .pstats-num {
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .pstats-bold-num {
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: #188038;
+            white-space: nowrap;
+        }
+
+        .pstats-conf-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 1150px) {
+            .pstats-conf-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .pstats-conf-card {
+            background: #ffffff;
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            overflow: hidden;
+        }
+
+        .pstats-conf-banner {
+            padding: 7px 11px;
+            font-size: 13px;
+            font-weight: 800;
+            border-bottom: 1px solid #9ca3af;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pstats-banner-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .pstats-banner-volt {
+            background-color: #00ffff;
+            color: #000000;
+        }
+
+        .pstats-banner-neutral {
+            background-color: #d1d5db;
+            color: #111827;
+        }
+
+        .pstats-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+
+        .pstats-pill-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .pstats-pill-volt {
+            background-color: #00ffff;
+            color: #000000;
+            border: 1px solid #00b8b8;
+        }
+
+        .pstats-pill-neutral {
+            background-color: #e5e7eb;
+            color: #111827;
+        }
+
+        .pstats-mini-sprite {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            vertical-align: middle;
+        }
     </style>
 </head>
 <body>
@@ -607,6 +908,7 @@
                 <button class="header-tab-button active" onclick="switchTab('statdex', this)">Statdex</button>
                 <button class="header-tab-button" onclick="switchTab('playerdex', this)">Playerdex</button>
                 <button class="header-tab-button" onclick="switchTab('conference', this)">Conference Stats</button>
+                <button class="header-tab-button" onclick="switchTab('pokemon-stats', this)">Pokemon Stats</button>
             </div>
 
             <div class="header-filters">
@@ -626,12 +928,10 @@
 
                 <div class="header-filter-group">
                     <label for="playerSearch">Search Player:</label>
-                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderMatchesSheetUI(); renderPlayerdex(); renderConferenceStats();">
+                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderMatchesSheetUI(); renderPlayerdex(); renderConferenceStats(); renderPokemonStats();">
                 </div>
             </div>
         </div>
-
-        <!--<a href="index.html" class="nav-back">&larr; Back to Main Hub</a>-->
     </header>
 
     <div class="container">
@@ -652,9 +952,14 @@
                 <div class="status-msg">Loading conference statistics...</div>
             </div>
         </div>
+
+        <div id="pokemon-stats" class="tab-content">
+            <div id="pokemonStatsContainer">
+                <div class="status-msg">Loading Pokémon statistics...</div>
+            </div>
+        </div>
     </div>
 
-    <!-- Load external configuration and shared helpers -->
     <script src="config.js"></script>
     <script src="helper.js"></script>
 
@@ -663,13 +968,16 @@
         let rawStats = [];
         let rawDraftCosts = {}; 
         let totalSeasonBudget = 120; 
-        
+
+        let selectedPokemonList = [];
+        let pstatsDropdownHighlightIdx = -1;
+        let pstatsLastSuggestions = [];
+
         window.playerAliasesMap = {}; 
         window.displayToTagMap = {};   
 
         window.addEventListener('DOMContentLoaded', () => { initApp(); });
 
-        // Helper function to resolve draft cost for alternate forms, Megas, regional & cosmetic variants
         function getDraftCost(species, draftCosts) {
             if (!species) return 0;
 
@@ -738,7 +1046,6 @@
             return 0;
         }
 
-        // Merges base form stats into Mega form stats ONLY when the player owns/has a Mega form entry
         function mergeBaseIntoMegaForPlayer(monDict) {
             const allSpecies = Object.keys(monDict);
             const megaSpeciesList = allSpecies.filter(sp => sp.includes('-Mega'));
@@ -768,10 +1075,18 @@
 
                 megaObj.directKo = (megaObj.directKo || 0) + (baseObj.directKo || 0);
                 megaObj.indirectKo = (megaObj.indirectKo || 0) + (baseObj.indirectKo || 0);
+                megaObj.directKos = (megaObj.directKos || 0) + (baseObj.directKos || 0);
+                megaObj.indirectKos = (megaObj.indirectKos || 0) + (baseObj.indirectKos || 0);
+                megaObj.selfKos = (megaObj.selfKos || 0) + (baseObj.selfKos || 0);
 
                 megaObj.damageDealt = (megaObj.damageDealt || 0) + (baseObj.damageDealt || 0);
                 megaObj.damageDirect = (megaObj.damageDirect || 0) + (baseObj.damageDirect || 0);
                 megaObj.damageIndirect = (megaObj.damageIndirect || 0) + (baseObj.damageIndirect || 0);
+                megaObj.totalDamage = (megaObj.totalDamage || 0) + (baseObj.totalDamage || 0);
+                megaObj.directDamage = (megaObj.directDamage || 0) + (baseObj.directDamage || 0);
+                megaObj.indirectDamage = (megaObj.indirectDamage || 0) + (baseObj.indirectDamage || 0);
+                megaObj.hazardDamage = (megaObj.hazardDamage || 0) + (baseObj.hazardDamage || 0);
+                megaObj.damageHealed = (megaObj.damageHealed || 0) + (baseObj.damageHealed || 0);
 
                 megaObj.totalDmg = (megaObj.totalDmg || 0) + (baseObj.totalDmg || 0);
                 megaObj.directDmg = (megaObj.directDmg || 0) + (baseObj.directDmg || 0);
@@ -792,6 +1107,7 @@
                 megaObj.survived = (megaObj.survived || 0) + (baseObj.survived || 0);
                 megaObj.fainted = (megaObj.fainted || 0) + (baseObj.fainted || 0);
                 megaObj.battleWon = (megaObj.battleWon || 0) + (baseObj.battleWon || 0);
+                megaObj.battlesWon = (megaObj.battlesWon || 0) + (baseObj.battlesWon || 0);
 
                 delete monDict[baseSp];
             });
@@ -837,7 +1153,7 @@
 
         async function initApp() {
             try {
-const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
                 const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
                 if (aliasResult && aliasResult[0]) {
@@ -948,6 +1264,7 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
                 renderMatchesSheetUI();
                 renderPlayerdex();
                 renderConferenceStats();
+                renderPokemonStats();
             } catch (err) {
                 console.error("Error loading seasonal data:", err);
             }
@@ -1677,7 +1994,6 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
 
             const playerFilter = (document.getElementById('playerSearch')?.value || '').toLowerCase();
 
-            // 1. Group matches & games by conference
             const matchGroups = {};
             rawMatches.forEach(m => {
                 if (!matchGroups[m.match_id]) {
@@ -1746,7 +2062,6 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
                 });
             });
 
-            // 2. Aggregate Pokémon stats per player within each conference
             rawStats.forEach(st => {
                 const player = getDisplayName(st.player);
                 const conf = playerToConf[player] || 'Main';
@@ -1806,7 +2121,6 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
                 m.turns += Number(st.active_turns || 0);
             });
 
-            // 2b. Merge base form stats into Mega form stats per player if the player has a Mega form
             Object.values(confData).forEach(cObj => {
                 Object.keys(cObj.monsByPlayer).forEach(player => {
                     mergeBaseIntoMegaForPlayer(cObj.monsByPlayer[player]);
@@ -1848,7 +2162,6 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
                     };
                 });
 
-                // Compute TVR and Team O/U per player roster after base-to-Mega merge
                 Object.entries(c.monsByPlayer).forEach(([player, pMonDict]) => {
                     const pMons = Object.values(pMonDict);
 
@@ -1913,7 +2226,6 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
                     ? playerRows.filter(r => r.player.toLowerCase().includes(playerFilter))
                     : playerRows;
 
-                // Top 5 Leaderboards
                 const topOffensive = [...filteredMons]
                     .sort((a, b) => (b.directKo + b.indirectKo) - (a.directKo + a.indirectKo) || b.totalDmg - a.totalDmg)
                     .slice(0, 5);
@@ -2187,6 +2499,773 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
             }).join('');
         }
 
+        function getPstatsConfBannerClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'pstats-banner-blaze';
+            if (lower.includes('volt')) return 'pstats-banner-volt';
+            return 'pstats-banner-neutral';
+        }
+
+        function getPstatsConfPillClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'pstats-pill-blaze';
+            if (lower.includes('volt')) return 'pstats-pill-volt';
+            return 'pstats-pill-neutral';
+        }
+
+        function buildSeasonPokemonRecords() {
+            const weekFilter = document.getElementById('weekSelect')?.value || 'all';
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+
+            const validGameIds = new Set();
+            const gameToConf = {};
+            const playerToConf = {};
+            const confSet = new Set();
+
+            rawMatches.forEach(m => {
+                const matchWeek = String(m.week || '');
+                const weekOk = (weekFilter === 'all' || matchWeek === weekFilter);
+                const conf = m.conference ? String(m.conference).trim() : 'Main';
+
+                if (m.player_1) playerToConf[getDisplayName(m.player_1)] = conf;
+                if (m.player_2) playerToConf[getDisplayName(m.player_2)] = conf;
+
+                if (weekOk) {
+                    confSet.add(conf);
+                    if (m.game_id) {
+                        validGameIds.add(String(m.game_id));
+                        gameToConf[String(m.game_id)] = conf;
+                    }
+                }
+            });
+
+            const confPlayerSpeciesMap = {};
+
+            rawStats.forEach(st => {
+                if (!st.pokemon) return;
+                if (weekFilter !== 'all' && !validGameIds.has(String(st.game_id))) return;
+
+                const player = getDisplayName(st.player);
+                if (playerFilter && !player.toLowerCase().includes(playerFilter)) return;
+
+                const conf = gameToConf[String(st.game_id)] || playerToConf[player] || 'Main';
+                confSet.add(conf);
+
+                if (!confPlayerSpeciesMap[conf]) confPlayerSpeciesMap[conf] = {};
+                if (!confPlayerSpeciesMap[conf][player]) confPlayerSpeciesMap[conf][player] = {};
+
+                const pDict = confPlayerSpeciesMap[conf][player];
+                const sp = st.pokemon;
+
+                if (!pDict[sp]) {
+                    pDict[sp] = {
+                        player,
+                        conference: conf,
+                        species: sp,
+                        nicknamesSet: new Set(),
+                        timesBrought: 0,
+                        battlesWon: 0,
+                        survived: 0,
+                        fainted: 0,
+                        directKos: 0,
+                        indirectKos: 0,
+                        selfKos: 0,
+                        directDamage: 0,
+                        indirectDamage: 0,
+                        nonHazardIndirectDamage: 0,
+                        hazardDamage: 0,
+                        totalDamage: 0,
+                        damageTaken: 0,
+                        hitsTaken: 0,
+                        damageHealed: 0,
+                        activeTurns: 0
+                    };
+                }
+
+                const entry = pDict[sp];
+                const dirDmg = Number(st.direct_damage || 0);
+                const indDmg = Number(st.indirect_damage || 0);
+                const hasExplicitHazard =
+                    st.hazard_damage !== undefined &&
+                    st.hazard_damage !== null &&
+                    String(st.hazard_damage).trim() !== '';
+                const hazDmg = hasExplicitHazard ? Number(st.hazard_damage || 0) : 0;
+                const nonHazIndDmg = hasExplicitHazard ? Math.max(0, indDmg - hazDmg) : indDmg;
+                const rawTotalDmg = (st.total_damage !== undefined && st.total_damage !== null && String(st.total_damage).trim() !== '')
+                    ? Number(st.total_damage || 0)
+                    : (dirDmg + indDmg);
+
+                if (st.nickname && st.nickname.trim() !== '' && st.nickname.trim() !== sp) {
+                    entry.nicknamesSet.add(st.nickname.trim());
+                }
+                entry.timesBrought += 1;
+                entry.battlesWon += Number(st.battle_won || 0);
+                entry.survived += Number(st.survived || 0);
+                entry.fainted += Number(st.fainted || (Number(st.survived || 0) === 0 ? 1 : 0));
+                entry.directKos += Number(st.direct_kos || 0);
+                entry.indirectKos += Number(st.indirect_kos || 0);
+                entry.selfKos += Number(st.self_kos || 0);
+                entry.directDamage += dirDmg;
+                entry.indirectDamage += indDmg;
+                entry.nonHazardIndirectDamage += nonHazIndDmg;
+                entry.hazardDamage += hazDmg;
+                entry.totalDamage += rawTotalDmg;
+                entry.damageTaken += Number(st.damage_taken || 0);
+                entry.hitsTaken += Number(st.hits_taken || 0);
+                entry.damageHealed += Number(st.damage_healed || 0);
+                entry.activeTurns += Number(st.active_turns || 0);
+            });
+
+            Object.keys(confPlayerSpeciesMap).forEach(conf => {
+                Object.keys(confPlayerSpeciesMap[conf]).forEach(player => {
+                    mergeBaseIntoMegaForPlayer(confPlayerSpeciesMap[conf][player]);
+                });
+            });
+
+            const allSpeciesSet = new Set();
+            Object.values(confPlayerSpeciesMap).forEach(byPlayer => {
+                Object.values(byPlayer).forEach(pDict => {
+                    Object.keys(pDict).forEach(sp => allSpeciesSet.add(sp));
+                });
+            });
+
+            return {
+                confNames: Array.from(confSet).sort((a, b) => a.localeCompare(b)),
+                confPlayerSpeciesMap,
+                allSpecies: Array.from(allSpeciesSet).sort((a, b) => a.localeCompare(b))
+            };
+        }
+
+        function computeMvpScore(s) {
+            if (!s) return 0;
+            const directKos = Number(s.directKos || 0);
+            const totalDamage = Number(s.totalDamage || 0);
+            const activeTurns = Number(s.activeTurns || 0);
+            const survived = Number(s.survived || 0);
+            const hitsTaken = Number(s.hitsTaken || 0);
+            const damageTaken = Number(s.damageTaken || 0);
+            const damageHealed = Number(s.damageHealed || 0);
+            const battlesWon = Number(s.battlesWon || 0);
+
+            const perTurnDmgBonus = activeTurns > 0 ? (totalDamage / activeTurns) * 0.3 : 0;
+            const offensePart = directKos + (totalDamage / 100) + perTurnDmgBonus;
+            const defensePart = survived + hitsTaken + ((damageTaken + damageHealed) / 100);
+
+            return ((offensePart * 0.6) + (defensePart * 0.4)) * battlesWon;
+        }
+
+        function summarizeStatsEntries(entries) {
+            const summary = {
+                timesBrought: 0,
+                battlesWon: 0,
+                survived: 0,
+                fainted: 0,
+                directKos: 0,
+                indirectKos: 0,
+                selfKos: 0,
+                directDamage: 0,
+                indirectDamage: 0,
+                nonHazardIndirectDamage: 0,
+                hazardDamage: 0,
+                totalDamage: 0,
+                damageTaken: 0,
+                hitsTaken: 0,
+                damageHealed: 0,
+                activeTurns: 0,
+                nicknamesSet: new Set()
+            };
+
+            entries.forEach(e => {
+                summary.timesBrought += Number(e.timesBrought || 0);
+                summary.battlesWon += Number(e.battlesWon || 0);
+                summary.survived += Number(e.survived || 0);
+                summary.fainted += Number(e.fainted || 0);
+                summary.directKos += Number(e.directKos || 0);
+                summary.indirectKos += Number(e.indirectKos || 0);
+                summary.selfKos += Number(e.selfKos || 0);
+                summary.directDamage += Number(e.directDamage || 0);
+                summary.indirectDamage += Number(e.indirectDamage || 0);
+                summary.nonHazardIndirectDamage += Number(e.nonHazardIndirectDamage || 0);
+                summary.hazardDamage += Number(e.hazardDamage || 0);
+                summary.totalDamage += Number(e.totalDamage || 0);
+                summary.damageTaken += Number(e.damageTaken || 0);
+                summary.hitsTaken += Number(e.hitsTaken || 0);
+                summary.damageHealed += Number(e.damageHealed || 0);
+                summary.activeTurns += Number(e.activeTurns || 0);
+                if (e.nicknamesSet) {
+                    e.nicknamesSet.forEach(n => summary.nicknamesSet.add(n));
+                }
+            });
+
+            const gp = Math.max(1, summary.timesBrought);
+            summary.winPct = summary.timesBrought > 0 ? ((summary.battlesWon / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
+            summary.survPct = summary.timesBrought > 0 ? ((summary.survived / summary.timesBrought) * 100).toFixed(1) + '%' : '0.0%';
+            summary.totalKos = summary.directKos + summary.indirectKos;
+            summary.avgDirKos = (summary.directKos / gp).toFixed(2);
+            summary.avgIndKos = (summary.indirectKos / gp).toFixed(2);
+            summary.avgDirDmg = (summary.directDamage / gp).toFixed(1);
+            summary.avgIndDmg = (summary.nonHazardIndirectDamage / gp).toFixed(1);
+            summary.avgHazDmg = (summary.hazardDamage / gp).toFixed(1);
+            summary.avgTotDmg = (summary.totalDamage / gp).toFixed(1);
+            summary.avgTaken = (summary.damageTaken / gp).toFixed(1);
+            summary.avgHits = (summary.hitsTaken / gp).toFixed(1);
+            summary.avgHealed = (summary.damageHealed / gp).toFixed(1);
+            summary.avgTurns = (summary.activeTurns / gp).toFixed(1);
+            summary.mvpScore = computeMvpScore(summary);
+
+            return summary;
+        }
+
+        function addSelectedPokemon(species) {
+            if (!species) return;
+            const exists = selectedPokemonList.some(s => s.toLowerCase() === species.toLowerCase());
+            if (!exists) {
+                selectedPokemonList.push(species);
+            }
+            const inputEl = document.getElementById('pstatsSearchInput');
+            const dropdownEl = document.getElementById('pstatsDropdown');
+            if (inputEl) inputEl.value = '';
+            if (dropdownEl) dropdownEl.classList.remove('open');
+            pstatsDropdownHighlightIdx = -1;
+            renderPokemonStats();
+        }
+function computePokemonPresetScores(entry) {
+    const directKos = Number(entry.directKos || 0);
+    const indirectKos = Number(entry.indirectKos || 0);
+    const totalKos = directKos + indirectKos;
+    const totalDamage = Number(entry.totalDamage || 0);
+    const directDamage = Number(entry.directDamage || 0);
+    const activeTurns = Number(entry.activeTurns || 0);
+    const survived = Number(entry.survived || 0);
+    const hitsTaken = Number(entry.hitsTaken || 0);
+    const damageTaken = Number(entry.damageTaken || 0);
+    const damageHealed = Number(entry.damageHealed || 0);
+    const battlesWon = Number(entry.battlesWon || 0);
+    const timesBrought = Number(entry.timesBrought || 0);
+
+    const perTurnDmgBonus = activeTurns > 0 ? (totalDamage / activeTurns) * 0.3 : 0;
+    const offenseScore = (totalKos * 12) + (directKos * 4) + (totalDamage / 25) + (directDamage / 50) + perTurnDmgBonus;
+    const defenseScore = (survived * 10) + (hitsTaken * 2) + ((damageTaken + damageHealed) / 30) + (activeTurns * 0.5);
+    const overallScore = computeMvpScore(entry) + (offenseScore * 0.35) + (defenseScore * 0.35) + (battlesWon * 3) + (timesBrought * 1.5);
+
+    return { offenseScore, defenseScore, overallScore };
+}
+
+function addTopPresetPokemon(mode) {
+    const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
+    if (!allSpecies || allSpecies.length === 0) return;
+
+    const speciesTotals = {};
+    const speciesEntriesMap = {};
+    allSpecies.forEach(sp => {
+        speciesTotals[sp] = { games: 0, players: new Set() };
+        speciesEntriesMap[sp] = [];
+    });
+
+    confNames.forEach(conf => {
+        const byPlayer = confPlayerSpeciesMap[conf] || {};
+        Object.entries(byPlayer).forEach(([player, pDict]) => {
+            if (pDict) {
+                Object.entries(pDict).forEach(([sp, entry]) => {
+                    if (!speciesTotals[sp]) speciesTotals[sp] = { games: 0, players: new Set() };
+                    if (!speciesEntriesMap[sp]) speciesEntriesMap[sp] = [];
+                    speciesTotals[sp].games += Number(entry.timesBrought || 0);
+                    speciesTotals[sp].players.add(player);
+                    speciesEntriesMap[sp].push(entry);
+                });
+            }
+        });
+    });
+
+    const speciesScores = {};
+    Object.keys(speciesTotals).forEach(sp => {
+        const spSummary = summarizeStatsEntries(speciesEntriesMap[sp] || []);
+        const scores = computePokemonPresetScores(spSummary);
+        if (mode === 'offense') {
+            speciesScores[sp] = Number(scores.offenseScore || 0);
+        } else if (mode === 'defense') {
+            speciesScores[sp] = Number(scores.defenseScore || 0);
+        } else {
+            speciesScores[sp] = Number(scores.overallScore || 0);
+        }
+    });
+
+    const limit = mode === 'top10' ? 10 : 5;
+    const topList = [...allSpecies]
+        .sort((a, b) => {
+            const scoreA = Number(speciesScores[a] || 0);
+            const scoreB = Number(speciesScores[b] || 0);
+            if (scoreB !== scoreA) return scoreB - scoreA;
+            const gpA = Number(speciesTotals[a]?.games || 0);
+            const gpB = Number(speciesTotals[b]?.games || 0);
+            if (gpB !== gpA) return gpB - gpA;
+            return a.localeCompare(b);
+        })
+        .slice(0, limit);
+
+    topList.forEach(sp => {
+        if (!selectedPokemonList.some(s => s.toLowerCase() === sp.toLowerCase())) {
+            selectedPokemonList.push(sp);
+        }
+    });
+
+    const inputEl = document.getElementById('pstatsSearchInput');
+    const dropdownEl = document.getElementById('pstatsDropdown');
+    if (inputEl) inputEl.value = '';
+    if (dropdownEl) dropdownEl.classList.remove('open');
+    pstatsDropdownHighlightIdx = -1;
+    renderPokemonStats();
+}
+        function addTopTenPokemon() {
+            const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
+            if (!allSpecies || allSpecies.length === 0) return;
+
+            const speciesTotals = {};
+            const speciesEntriesMap = {};
+            allSpecies.forEach(sp => {
+                speciesTotals[sp] = { games: 0, players: new Set() };
+                speciesEntriesMap[sp] = [];
+            });
+
+            confNames.forEach(conf => {
+                const byPlayer = confPlayerSpeciesMap[conf] || {};
+                Object.entries(byPlayer).forEach(([player, pDict]) => {
+                    if (pDict) {
+                        Object.entries(pDict).forEach(([sp, entry]) => {
+                            if (!speciesTotals[sp]) speciesTotals[sp] = { games: 0, players: new Set() };
+                            if (!speciesEntriesMap[sp]) speciesEntriesMap[sp] = [];
+                            speciesTotals[sp].games += Number(entry.timesBrought || 0);
+                            speciesTotals[sp].players.add(player);
+                            speciesEntriesMap[sp].push(entry);
+                        });
+                    }
+                });
+            });
+
+            const speciesMvpScores = {};
+            Object.keys(speciesTotals).forEach(sp => {
+                const spSummary = summarizeStatsEntries(speciesEntriesMap[sp] || []);
+                speciesMvpScores[sp] = Number(spSummary.mvpScore || 0);
+            });
+
+            const topTen = [...allSpecies]
+                .sort((a, b) => {
+                    const mvpA = Number(speciesMvpScores[a] || 0);
+                    const mvpB = Number(speciesMvpScores[b] || 0);
+                    if (mvpB !== mvpA) return mvpB - mvpA;
+                    const gpA = Number(speciesTotals[a]?.games || 0);
+                    const gpB = Number(speciesTotals[b]?.games || 0);
+                    if (gpB !== gpA) return gpB - gpA;
+                    return a.localeCompare(b);
+                })
+                .slice(0, 10);
+
+            topTen.forEach(sp => {
+                if (!selectedPokemonList.some(s => s.toLowerCase() === sp.toLowerCase())) {
+                    selectedPokemonList.push(sp);
+                }
+            });
+
+            const inputEl = document.getElementById('pstatsSearchInput');
+            const dropdownEl = document.getElementById('pstatsDropdown');
+            if (inputEl) inputEl.value = '';
+            if (dropdownEl) dropdownEl.classList.remove('open');
+            pstatsDropdownHighlightIdx = -1;
+            renderPokemonStats();
+        }
+
+        function removeSelectedPokemon(species) {
+            selectedPokemonList = selectedPokemonList.filter(s => s !== species);
+            renderPokemonStats();
+        }
+
+        function clearSelectedPokemon() {
+            selectedPokemonList = [];
+            renderPokemonStats();
+        }
+
+        function updatePstatsDropdown(queryText, allSpecies, speciesTotals, speciesMvpScores = {}) {
+            const dropdownEl = document.getElementById('pstatsDropdown');
+            if (!dropdownEl) return;
+
+            const q = (queryText || '').trim().toLowerCase();
+            const matches = allSpecies
+                .filter(sp => !selectedPokemonList.includes(sp))
+                .filter(sp => !q || sp.toLowerCase().includes(q))
+                .sort((a, b) => {
+                    const mvpA = Number(speciesMvpScores[a] || 0);
+                    const mvpB = Number(speciesMvpScores[b] || 0);
+                    if (mvpB !== mvpA) return mvpB - mvpA;
+                    const gpA = Number(speciesTotals[a]?.games || 0);
+                    const gpB = Number(speciesTotals[b]?.games || 0);
+                    if (gpB !== gpA) return gpB - gpA;
+                    return a.localeCompare(b);
+                })
+                .slice(0, 15);
+
+            pstatsLastSuggestions = matches;
+            pstatsDropdownHighlightIdx = matches.length > 0 ? 0 : -1;
+
+            if (matches.length === 0) {
+                dropdownEl.innerHTML = `<div class="pstats-dropdown-item" style="cursor:default; color:#5f6368;">No matching Pokémon found</div>`;
+                dropdownEl.classList.add('open');
+                return;
+            }
+
+            dropdownEl.innerHTML = matches.map((sp, idx) => {
+                const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(sp, 'color') : '';
+                const spriteHtml = spriteUrl
+                    ? `<img src="${spriteUrl}" class="pstats-mini-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                    : '';
+                const info = speciesTotals[sp] || { games: 0, playersCount: 0 };
+                const mvpVal = Number(speciesMvpScores[sp] || 0);
+                const hlCls = idx === pstatsDropdownHighlightIdx ? 'highlighted' : '';
+                return `
+                    <div class="pstats-dropdown-item ${hlCls}" onmousedown="event.preventDefault(); addSelectedPokemon('${sp.replace(/'/g, "\'")}')">
+                        <span class="pstats-dropdown-left">${spriteHtml}<span>${sp}</span></span>
+                        <span class="pstats-dropdown-meta">MVP ${mvpVal.toFixed(1)} &middot; ${info.games} GP &middot; ${info.playersCount} ${info.playersCount === 1 ? 'Player' : 'Players'}</span>
+                    </div>
+                `;
+            }).join('');
+            dropdownEl.classList.add('open');
+        }
+
+        function handlePstatsInputKeydown(event) {
+            const dropdownEl = document.getElementById('pstatsDropdown');
+            if (!dropdownEl) return;
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                if (!dropdownEl.classList.contains('open') && pstatsLastSuggestions.length > 0) {
+                    dropdownEl.classList.add('open');
+                }
+                if (pstatsLastSuggestions.length > 0) {
+                    pstatsDropdownHighlightIdx = (pstatsDropdownHighlightIdx + 1) % pstatsLastSuggestions.length;
+                    highlightPstatsDropdownItem();
+                }
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (pstatsLastSuggestions.length > 0) {
+                    pstatsDropdownHighlightIdx = (pstatsDropdownHighlightIdx - 1 + pstatsLastSuggestions.length) % pstatsLastSuggestions.length;
+                    highlightPstatsDropdownItem();
+                }
+            } else if (event.key === 'Enter') {
+                if (dropdownEl.classList.contains('open') && pstatsLastSuggestions.length > 0) {
+                    event.preventDefault();
+                    const chosen = pstatsLastSuggestions[Math.max(0, pstatsDropdownHighlightIdx)];
+                    if (chosen) addSelectedPokemon(chosen);
+                }
+            } else if (event.key === 'Escape') {
+                dropdownEl.classList.remove('open');
+            }
+        }
+
+        function highlightPstatsDropdownItem() {
+            const dropdownEl = document.getElementById('pstatsDropdown');
+            if (!dropdownEl) return;
+            const items = dropdownEl.querySelectorAll('.pstats-dropdown-item');
+            items.forEach((el, idx) => {
+                el.classList.toggle('highlighted', idx === pstatsDropdownHighlightIdx);
+            });
+        }
+
+        function renderPokemonStatsTableRows(rows, includeConfCol) {
+            if (!rows || rows.length === 0) {
+                const colSpan = includeConfCol ? 16 : 15;
+                return `<tr><td colspan="${colSpan}" style="text-align:center; color:#5f6368; padding:10px;">No usage logged in this scope</td></tr>`;
+            }
+
+            return rows.map(r => {
+                const s = r.summary;
+                const confCell = includeConfCol
+                    ? `<td>${r.confs.map(cf => `<span class="pstats-pill ${getPstatsConfPillClass(cf)}" style="margin-right:2px;">${cf}</span>`).join('')}</td>`
+                    : '';
+                const nickTitle = s.nicknamesSet.size > 0 ? `title="Nicknames: ${Array.from(s.nicknamesSet).join(', ')}"` : '';
+
+                return `
+                    <tr>
+                        <td style="font-weight:700;" ${nickTitle}>${r.player}</td>
+                        ${confCell}
+                        <td class="pstats-num">${s.timesBrought}</td>
+                        <td class="pstats-bold-num">${s.battlesWon}-${Math.max(0, s.timesBrought - s.battlesWon)}</td>
+                        <td class="pstats-num">${s.winPct}</td>
+                        <td class="pstats-num">${s.survived} (${s.survPct})</td>
+                        <td class="pstats-bold-num">${s.directKos}</td>
+                        <td class="pstats-num">${s.indirectKos}</td>
+                        <td class="pstats-num">${s.directDamage}</td>
+                        <td class="pstats-num">${s.nonHazardIndirectDamage}</td>
+                        <td class="pstats-num">${s.hazardDamage}</td>
+                        <td class="pstats-bold-num">${s.totalDamage}</td>
+                        <td class="pstats-num">${s.damageTaken}</td>
+                        <td class="pstats-num">${s.hitsTaken}</td>
+                        <td class="pstats-num">${s.damageHealed}</td>
+                        <td class="pstats-num">${s.avgTurns}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPokemonStats() {
+            const container = document.getElementById('pokemonStatsContainer');
+            if (!container) return;
+
+            const { confNames, confPlayerSpeciesMap, allSpecies } = buildSeasonPokemonRecords();
+
+            const speciesTotals = {};
+            const speciesEntriesMap = {};
+            allSpecies.forEach(sp => {
+                speciesTotals[sp] = { games: 0, players: new Set() };
+                speciesEntriesMap[sp] = [];
+            });
+
+            confNames.forEach(conf => {
+                const byPlayer = confPlayerSpeciesMap[conf] || {};
+                Object.entries(byPlayer).forEach(([player, pDict]) => {
+                    if (pDict) {
+                        Object.entries(pDict).forEach(([sp, entry]) => {
+                            if (!speciesTotals[sp]) speciesTotals[sp] = { games: 0, players: new Set() };
+                            if (!speciesEntriesMap[sp]) speciesEntriesMap[sp] = [];
+                            speciesTotals[sp].games += Number(entry.timesBrought || 0);
+                            speciesTotals[sp].players.add(player);
+                            speciesEntriesMap[sp].push(entry);
+                        });
+                    }
+                });
+            });
+
+            const speciesMetaMap = {};
+            const speciesMvpScores = {};
+            Object.entries(speciesTotals).forEach(([sp, info]) => {
+                speciesMetaMap[sp] = { games: info.games, playersCount: info.players.size };
+                const spSummary = summarizeStatsEntries(speciesEntriesMap[sp] || []);
+                speciesMvpScores[sp] = Number(spSummary.mvpScore || 0);
+            });
+
+            const sortedAllSpecies = [...allSpecies].sort((a, b) => {
+                const mvpA = Number(speciesMvpScores[a] || 0);
+                const mvpB = Number(speciesMvpScores[b] || 0);
+                if (mvpB !== mvpA) return mvpB - mvpA;
+                const gpA = Number(speciesMetaMap[a]?.games || 0);
+                const gpB = Number(speciesMetaMap[b]?.games || 0);
+                if (gpB !== gpA) return gpB - gpA;
+                return a.localeCompare(b);
+            });
+
+            selectedPokemonList = selectedPokemonList.filter(sp => allSpecies.includes(sp));
+
+            const chipsHtml = selectedPokemonList.map(sp => {
+                const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(sp, 'color') : '';
+                const spriteHtml = spriteUrl
+                    ? `<img src="${spriteUrl}" class="pstats-mini-sprite" style="width:18px; height:18px;" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                    : '';
+                return `
+                    <span class="pstats-chip">
+                        ${spriteHtml}
+                        <span>${sp}</span>
+                        <button type="button" class="pstats-chip-remove" title="Remove ${sp}" onclick="removeSelectedPokemon('${sp.replace(/'/g, "\'")}')">&times;</button>
+                    </span>
+                `;
+            }).join('');
+
+            const toolbarHtml = `
+                <div class="pstats-toolbar">
+                    <div class="pstats-search-row">
+                        <label for="pstatsSearchInput" style="font-size:12.5px; font-weight:700; color:#202124;">Search Pokémon:</label>
+                        <div class="pstats-autocomplete-wrap">
+                            <input
+                                type="text"
+                                id="pstatsSearchInput"
+                                class="pstats-search-input"
+                                placeholder="Type to search Pokémon (sorted by MVP score)..."
+                                autocomplete="off"
+                                onfocus="updatePstatsDropdown(this.value, ${JSON.stringify(sortedAllSpecies).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMetaMap).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMvpScores).replace(/"/g, '&quot;')})"
+                                oninput="updatePstatsDropdown(this.value, ${JSON.stringify(sortedAllSpecies).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMetaMap).replace(/"/g, '&quot;')}, ${JSON.stringify(speciesMvpScores).replace(/"/g, '&quot;')})"
+                                onkeydown="handlePstatsInputKeydown(event)"
+                                onblur="setTimeout(() => { const dd = document.getElementById('pstatsDropdown'); if (dd) dd.classList.remove('open'); }, 150)"
+                            />
+                            <div id="pstatsDropdown" class="pstats-dropdown"></div>
+                        </div>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopTenPokemon()">Top 10</button>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopPresetPokemon('offense')">Top 5 Offense</button>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopPresetPokemon('defense')">Top 5 Defense</button>
+                        <button type="button" class="pstats-btn-sm" onclick="addTopPresetPokemon('overall')">Top 5 Overall</button>
+                        ${selectedPokemonList.length > 0 ? `<button type="button" class="pstats-btn-sm" onclick="clearSelectedPokemon()">Clear All (${selectedPokemonList.length})</button>` : ''}
+                    </div>
+                    <div class="pstats-chips-row">
+                        <span style="font-size:11.5px; color:#5f6368; font-weight:600;">Active Pokémon:</span>
+                        ${chipsHtml || '<span style="font-size:11.5px; color:#5f6368; font-style:italic;">None selected — type above or click Top 10 to add Pokémon</span>'}
+                    </div>
+                </div>
+            `;
+
+            if (selectedPokemonList.length === 0) {
+                container.innerHTML = toolbarHtml + '<div class="status-msg">No Pokémon selected — search above or click Top 10 to view Pokémon stats.</div>';
+                return;
+            }
+
+            const blocksHtml = selectedPokemonList.map(species => {
+                const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(species, 'color') : '';
+                const spriteHtml = spriteUrl
+                    ? `<img src="${spriteUrl}" class="pstats-mini-sprite" style="width:28px; height:28px;" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" />`
+                    : '';
+
+                const combinedPlayerMap = {};
+                const allSpeciesEntries = [];
+
+                confNames.forEach(conf => {
+                    const byPlayer = confPlayerSpeciesMap[conf] || {};
+                    Object.entries(byPlayer).forEach(([player, pDict]) => {
+                        if (pDict && pDict[species]) {
+                            const entry = pDict[species];
+                            allSpeciesEntries.push(entry);
+                            if (!combinedPlayerMap[player]) {
+                                combinedPlayerMap[player] = { player, confs: new Set(), entries: [] };
+                            }
+                            combinedPlayerMap[player].confs.add(conf);
+                            combinedPlayerMap[player].entries.push(entry);
+                        }
+                    });
+                });
+
+                const combinedOverallSummary = summarizeStatsEntries(allSpeciesEntries);
+                const combinedPlayerRows = Object.values(combinedPlayerMap)
+                    .map(item => ({
+                        player: item.player,
+                        confs: Array.from(item.confs).sort((a, b) => a.localeCompare(b)),
+                        summary: summarizeStatsEntries(item.entries)
+                    }))
+                    .sort((a, b) =>
+                        b.summary.timesBrought - a.summary.timesBrought ||
+                        b.summary.totalDamage - a.summary.totalDamage ||
+                        b.summary.totalKos - a.summary.totalKos
+                    );
+
+                const unifiedHeaders = `
+                    <tr>
+                        <th>Player / Scope</th>
+                        <th>Conference</th>
+                        <th class="pstats-num">GP</th>
+                        <th class="pstats-num">W-L</th>
+                        <th class="pstats-num">Win %</th>
+                        <th class="pstats-num">Survived</th>
+                        <th class="pstats-num">Dir KOs</th>
+                        <th class="pstats-num">Ind KOs</th>
+                        <th class="pstats-num">Total Direct Dmg</th>
+                        <th class="pstats-num">Total Indirect Dmg (No Haz)</th>
+                        <th class="pstats-num">Total Hazard Dmg</th>
+                        <th class="pstats-num">Total All Dmg</th>
+                        <th class="pstats-num">Dmg Taken</th>
+                        <th class="pstats-num">Hits Taken</th>
+                        <th class="pstats-num">Dmg Healed</th>
+                        <th class="pstats-num">Avg Turns</th>
+                    </tr>
+                `;
+
+                const renderStatCells = (label, confBadgesHtml, s, isCombinedTopRow = false, extraTitle = '') => {
+                    const rowStyle = isCombinedTopRow
+                        ? 'style="background-color:#e8f0fe; font-weight:700; border-bottom:2px solid #9ca3af;"'
+                        : '';
+                    return `
+                        <tr ${rowStyle}>
+                            <td style="font-weight:700;" ${extraTitle}>${label}</td>
+                            <td>${confBadgesHtml}</td>
+                            <td class="pstats-num">${s.timesBrought}</td>
+                            <td class="pstats-bold-num">${s.battlesWon}-${Math.max(0, s.timesBrought - s.battlesWon)}</td>
+                            <td class="pstats-num">${s.winPct}</td>
+                            <td class="pstats-num">${s.survived} (${s.survPct})</td>
+                            <td class="pstats-bold-num">${s.directKos}</td>
+                            <td class="pstats-num">${s.indirectKos}</td>
+                            <td class="pstats-num">${s.directDamage}</td>
+                            <td class="pstats-num">${s.nonHazardIndirectDamage}</td>
+                            <td class="pstats-num">${s.hazardDamage}</td>
+                            <td class="pstats-bold-num">${s.totalDamage}</td>
+                            <td class="pstats-num">${s.damageTaken}</td>
+                            <td class="pstats-num">${s.hitsTaken}</td>
+                            <td class="pstats-num">${s.damageHealed}</td>
+                            <td class="pstats-num">${s.avgTurns}</td>
+                        </tr>
+                    `;
+                };
+
+                const combinedTopRowHtml = renderStatCells(
+                    `${species} (Combined Total)`,
+                    confNames.map(cf => `<span class="pstats-pill ${getPstatsConfPillClass(cf)}" style="margin-right:2px;">${cf}</span>`).join(''),
+                    combinedOverallSummary,
+                    true
+                );
+
+                const perConfPlayerRowsHtml = confNames.map(conf => {
+                    const byPlayer = confPlayerSpeciesMap[conf] || {};
+                    const confPlayerRows = [];
+
+                    Object.entries(byPlayer).forEach(([player, pDict]) => {
+                        if (pDict && pDict[species]) {
+                            confPlayerRows.push({
+                                player,
+                                conf,
+                                summary: summarizeStatsEntries([pDict[species]])
+                            });
+                        }
+                    });
+
+                    confPlayerRows.sort((a, b) =>
+                        b.summary.timesBrought - a.summary.timesBrought ||
+                        b.summary.totalDamage - a.summary.totalDamage ||
+                        b.summary.totalKos - a.summary.totalKos
+                    );
+
+                    const pillHtml = `<span class="pstats-pill ${getPstatsConfPillClass(conf)}">${conf}</span>`;
+
+                    if (confPlayerRows.length === 0) {
+                        return `
+                            <tr>
+                                <td style="color:#5f6368; font-style:italic;">No player usage</td>
+                                <td>${pillHtml}</td>
+                                <td colspan="14" style="text-align:center; color:#5f6368;">0 GP</td>
+                            </tr>
+                        `;
+                    }
+
+                    return confPlayerRows.map(r => {
+                        const nickTitle = r.summary.nicknamesSet.size > 0
+                            ? `title="Nicknames: ${Array.from(r.summary.nicknamesSet).join(', ')}"`
+                            : '';
+                        return renderStatCells(r.player, pillHtml, r.summary, false, nickTitle);
+                    }).join('');
+                }).join('');
+
+                return `
+                    <div class="pstats-mon-block">
+                        <div class="pstats-mon-banner">
+                            <span style="display:inline-flex; align-items:center; gap:8px;">
+                                ${spriteHtml}
+                                <span>${species}</span>
+                            </span>
+                            <span style="font-size:11.5px; font-weight:600; opacity:0.92;">
+                                Combined: ${combinedOverallSummary.timesBrought} GP &middot; ${combinedOverallSummary.battlesWon}-${Math.max(0, combinedOverallSummary.timesBrought - combinedOverallSummary.battlesWon)} (${combinedOverallSummary.winPct}) &middot; ${combinedOverallSummary.totalKos} KOs &middot; ${combinedOverallSummary.totalDamage} Total Dmg
+                            </span>
+                        </div>
+
+                        <div class="pstats-combined-card" style="margin-bottom:0;">
+                            <div class="pstats-sub-header">
+                                <span>Combined &amp; Conference Player Breakdown</span>
+                                <span style="font-size:11px; font-weight:600;">${combinedPlayerRows.length} ${combinedPlayerRows.length === 1 ? 'Player' : 'Players'}</span>
+                            </div>
+                            <table class="pstats-table">
+                                <thead>${unifiedHeaders}</thead>
+                                <tbody>
+                                    ${combinedTopRowHtml}
+                                    ${perConfPlayerRowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = toolbarHtml + blocksHtml;
+        }
+
         function switchTab(tabId, btnEl) {
             document.querySelectorAll('.header-tab-button').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
@@ -2200,6 +3279,14 @@ const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-
 
             if (tabId === 'conference') {
                 renderConferenceStats();
+            } else if (tabId === 'pokemon-stats') {
+                try {
+                    renderPokemonStats();
+                } catch (err) {
+                    console.error('Error rendering Pokemon Stats:', err);
+                    const el = document.getElementById('pokemonStatsContainer');
+                    if (el) el.innerHTML = `<div class="status-msg" style="color:#d93025;">Error rendering Pokémon stats: ${err.message}</div>`;
+                }
             }
         }
     </script>

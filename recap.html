@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Newsletter & Power Rankings - Pokémon Draft League</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --accent-blue: #1a73e8;
+            --text-main: #202124;
+            --text-muted: #5f6368;
+            --border-color: #dadce0;
+            --grid-line: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 100px 24px;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.6rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(60,64,67,0.15);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: #188038;
+        }
+
+        .header-center-group {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .header-filters {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .header-filter-group label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .nav-back {
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .nav-back:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        select, input {
+            background-color: #fff;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.85rem;
+        }
+
+        .status-msg {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .pstats-btn-sm {
+            background-color: #f1f3f4;
+            color: #202124;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .pstats-btn-sm:hover {
+            background-color: #e8eaed;
+        }
+
+        .pstats-banner-blaze {
+            background-color: #e67c00;
+            color: #ffffff;
+        }
+
+        .pstats-banner-volt {
+            background-color: #00ffff;
+            color: #000000;
+        }
+
+        .pstats-banner-neutral {
+            background-color: #d1d5db;
+            color: #111827;
+        }
+
+        /* Newsletter Issue Layout */
+        .nl-toolbar {
+            background: var(--card-bg);
+            border: 1px solid #bdc1c6;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nl-issue-card {
+            background: #ffffff;
+            border: 1px solid #bdc1c6;
+            border-radius: 8px;
+            margin-bottom: 28px;
+            box-shadow: 0 2px 6px rgba(60, 64, 67, 0.14);
+            overflow: hidden;
+        }
+
+        .nl-masthead {
+            background: linear-gradient(135deg, #17202a 0%, #243342 100%);
+            color: #ffffff;
+            padding: 18px 22px;
+            border-bottom: 3px solid #188038;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .nl-kicker {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #81c995;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .nl-title {
+            font-size: 21px;
+            font-weight: 800;
+            margin: 0 0 4px 0;
+            letter-spacing: -0.2px;
+        }
+
+        .nl-subtitle {
+            font-size: 13px;
+            color: #d2e3fc;
+            margin: 0;
+        }
+
+        .nl-body {
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            color: #202124;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .nl-editorial {
+            background: #f8f9fa;
+            border-left: 4px solid #188038;
+            padding: 14px 16px;
+            border-radius: 0 6px 6px 0;
+            font-size: 14px;
+            color: #202124;
+        }
+
+        .nl-editorial p {
+            margin: 0 0 8px 0;
+        }
+
+        .nl-editorial p:last-child {
+            margin-bottom: 0;
+        }
+
+        .nl-section-heading {
+            font-size: 15px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #1f2937;
+            border-bottom: 2px solid #e8eaed;
+            padding-bottom: 6px;
+            margin: 0 0 12px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .nl-section-sub {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #5f6368;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        /* Pokémon Spotlight Grid */
+        .nl-spotlights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 16px;
+        }
+
+        .nl-spotlight-conf-card {
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        .nl-spotlight-pair {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nl-spotlight-item {
+            padding: 12px 14px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .nl-spotlight-item:last-child {
+            border-bottom: none;
+        }
+
+        .nl-spotlight-item.highlight-player {
+            background-color: #e8f0fe;
+        }
+
+        .nl-spotlight-sprite-box {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .nl-spotlight-sprite {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        .nl-spotlight-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .nl-spotlight-badge-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 3px;
+        }
+
+        .nl-badge-mvp {
+            background: #fef7e0;
+            color: #b06000;
+            border: 1px solid #fde293;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .nl-badge-niche {
+            background: #e6f4ea;
+            color: #137333;
+            border: 1px solid #ceead6;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .nl-badge-meta {
+            font-size: 11px;
+            font-weight: 700;
+            color: #5f6368;
+        }
+
+        .nl-spotlight-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #202124;
+            margin-bottom: 3px;
+        }
+
+        .nl-spotlight-desc {
+            font-size: 13px;
+            color: #3c4043;
+            line-height: 1.45;
+        }
+
+        .nl-spotlight-intel {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #e0e0e0;
+            font-size: 12px;
+            color: #3c4043;
+            line-height: 1.45;
+        }
+
+        /* Conference Power Rankings Grid */
+        .nl-pr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 16px;
+        }
+
+        .nl-pr-card {
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        .nl-pr-header {
+            padding: 8px 12px;
+            font-weight: 800;
+            font-size: 13.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #bdc1c6;
+        }
+
+        .nl-pr-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nl-pr-row {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f3f4;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .nl-pr-row:last-child {
+            border-bottom: none;
+        }
+
+        .nl-pr-row.highlight-player {
+            background-color: #e8f0fe;
+        }
+
+        .nl-pr-rank-box {
+            min-width: 44px;
+            text-align: center;
+            padding-top: 2px;
+        }
+
+        .nl-pr-rank-num {
+            font-size: 17px;
+            font-weight: 900;
+            color: #202124;
+            line-height: 1.1;
+        }
+
+        .nl-pr-rank-1 { color: #b06000; }
+        .nl-pr-rank-2 { color: #5f6368; }
+        .nl-pr-rank-3 { color: #a50e0e; }
+
+        .nl-pr-delta {
+            font-size: 11px;
+            font-weight: 800;
+            margin-top: 2px;
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 10px;
+        }
+
+        .delta-up { background: #e6f4ea; color: #137333; }
+        .delta-down { background: #fce8e6; color: #c5221f; }
+        .delta-flat { background: #f1f3f4; color: #5f6368; }
+
+        .nl-pr-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .nl-pr-top-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+
+        .nl-pr-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #202124;
+        }
+
+        .nl-pr-record {
+            font-size: 12px;
+            font-weight: 700;
+            color: #188038;
+        }
+
+        .nl-pr-blurb {
+            font-size: 13px;
+            color: #3c4043;
+            line-height: 1.45;
+        }
+
+        /* Game & Set Highlights Writeups */
+        .nl-conf-recap-block {
+            margin-bottom: 14px;
+        }
+
+        .nl-conf-recap-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .nl-conf-subheader {
+            padding: 6px 12px;
+            font-weight: 800;
+            font-size: 13px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nl-story-card {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .nl-story-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .nl-story-headline {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #1a73e8;
+            margin: 0 0 6px 0;
+        }
+
+        .nl-story-text {
+            font-size: 13.5px;
+            color: #202124;
+            margin: 0;
+            line-height: 1.58;
+        }
+
+        .nl-story-actions {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nl-pbp-box {
+            margin-top: 8px;
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+
+        .nl-pbp-game-title {
+            font-weight: 800;
+            color: #202124;
+            margin: 6px 0 3px 0;
+        }
+
+        .nl-pbp-game-title:first-child {
+            margin-top: 0;
+        }
+
+        .nl-pbp-meta {
+            color: #5f6368;
+            font-size: 11.5px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Weekly League Newsletter</h1>
+
+        <div class="header-center-group">
+            <div class="header-filters">
+                <div class="header-filter-group">
+                    <label for="seasonSelect">Select Season:</label>
+                    <select id="seasonSelect" onchange="loadSeasonalData()">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+
+                <div class="header-filter-group">
+                    <label for="weekSelect">Select Issue:</label>
+                    <select id="weekSelect" onchange="renderNewsletter()">
+                        <option value="all">All Weeks (Newest First)</option>
+                    </select>
+                </div>
+
+                <div class="header-filter-group">
+                    <label for="playerSearch">Highlight Player:</label>
+                    <input type="text" id="playerSearch" placeholder="Type player name..." onkeyup="renderNewsletter()">
+                </div>
+            </div>
+        </div>
+
+        <a href="index.html" class="nav-back">&larr; Back to Analytics Hub</a>
+    </header>
+
+    <div class="container">
+        <div id="newsletterContainer">
+            <div class="status-msg">Loading weekly newsletter...</div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="helper.js"></script>
+
+    <script>
+        let rawMatches = [];
+        let rawStats = [];
+        let rawDraftCosts = {};
+        let totalSeasonBudget = 120;
+
+        const replayJsonCache = {};
+        const replayParsedCache = {};
+        const replayMonIntelCache = {};
+        const replayIntelFetchInFlight = new Set();
+        const openPlayByPlayMatches = new Set();
+
+        window.playerAliasesMap = {};
+        window.displayToTagMap = {};
+
+        window.addEventListener('DOMContentLoaded', () => { initApp(); });
+
+        function resolvePokemonDraftCost(species, draftCosts) {
+            if (!species || !draftCosts) return 0;
+
+            if (!window._normalizedDraftCosts) {
+                window._normalizedDraftCosts = {};
+                for (const [key, val] of Object.entries(draftCosts)) {
+                    const normKey = String(key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (normKey) {
+                        window._normalizedDraftCosts[normKey] = Number(val);
+                    }
+                }
+            }
+
+            const lookupExactOrNorm = (name) => {
+                if (!name) return undefined;
+                if (draftCosts[name] !== undefined) return Number(draftCosts[name]);
+                const norm = String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (norm && window._normalizedDraftCosts[norm] !== undefined) {
+                    return window._normalizedDraftCosts[norm];
+                }
+                return undefined;
+            };
+
+            // 1. Exact or normalized match first (e.g., "Lopunny-Mega", "Mega Lopunny", "Charizard-Mega-X", "Lopunny")
+            let cost = lookupExactOrNorm(species);
+            if (cost !== undefined) return cost;
+
+            // 2. Mega forms: check explicit Mega variants ONLY — never fall back to base form cost
+            const isMegaSpecies = /-mega(?:\b|-|$)/i.test(species) || /^mega\s+/i.test(species);
+            if (isMegaSpecies) {
+                if (species.includes('-Mega')) {
+                    const idx = species.indexOf('-Mega');
+                    const base = species.slice(0, idx);
+                    const rest = species.slice(idx + 5);
+                    const suffix = rest.replace(/^-+/, '').replace(/-/g, ' ').trim();
+                    const megaCandidates = [
+                        `Mega ${base}${suffix ? ' ' + suffix : ''}`,
+                        `${base} Mega${suffix ? ' ' + suffix : ''}`,
+                        `${base}-Mega${rest}`,
+                        `${base} Mega`
+                    ];
+                    for (const c of megaCandidates) {
+                        cost = lookupExactOrNorm(c);
+                        if (cost !== undefined) return cost;
+                    }
+                }
+                return 0;
+            }
+
+            // 3. Regional forms (non-Mega)
+            const regionals = [
+                { tag: '-Alola', prefix: 'Alolan' },
+                { tag: '-Galar', prefix: 'Galarian' },
+                { tag: '-Hisui', prefix: 'Hisuian' },
+                { tag: '-Paldea', prefix: 'Paldean' }
+            ];
+            for (const r of regionals) {
+                if (species.includes(r.tag)) {
+                    const base = species.replace(r.tag, '');
+                    cost = lookupExactOrNorm(`${r.prefix} ${base}`)
+                        ?? lookupExactOrNorm(`${base}${r.tag}`)
+                        ?? lookupExactOrNorm(base);
+                    if (cost !== undefined) return cost;
+                }
+            }
+
+            // 4. Genie default forms
+            const genies = ['Thundurus', 'Landorus', 'Tornadus', 'Enamorus'];
+            if (genies.includes(species)) {
+                cost = lookupExactOrNorm(`${species}-Incarnate`) ?? lookupExactOrNorm(`${species} Incarnate`);
+                if (cost !== undefined) return cost;
+            }
+
+            // 5. Generic hyphenated form fallback for non-Mega forms only
+            if (species.includes('-')) {
+                const baseSpecies = species.split('-')[0];
+                cost = lookupExactOrNorm(baseSpecies);
+                if (cost !== undefined) return cost;
+            }
+
+            return 0;
+        }
+
+        async function tursoQuery(statements) {
+            if (typeof TURSO_DB_URL === 'undefined' || typeof TURSO_READONLY_TOKEN === 'undefined' || TURSO_READONLY_TOKEN.includes("YOUR_READ_ONLY_TOKEN")) {
+                document.getElementById('newsletterContainer').innerHTML = '<div class="status-msg" style="color:#d93025;">Please configure your Turso read-only credentials in config.js.</div>';
+                return null;
+            }
+
+            const httpUrl = TURSO_DB_URL.replace('libsql://', 'https://');
+            const response = await fetch(`${httpUrl}/v2/pipeline`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${TURSO_READONLY_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    requests: statements.map(s => ({
+                        type: 'execute',
+                        stmt: {
+                            sql: s.sql,
+                            args: s.args ? s.args.map(arg => ({ type: typeof arg === 'number' ? 'integer' : 'text', value: String(arg) })) : []
+                        }
+                    }))
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Database query failed');
+
+            return data.results.map(res => {
+                if (res.type === 'error') throw new Error(res.error.message);
+                const cols = res.response.result.cols.map(c => c.name);
+                return res.response.result.rows.map(row => {
+                    let obj = {};
+                    cols.forEach((col, idx) => { obj[col] = row[idx].value; });
+                    return obj;
+                });
+            });
+        }
+
+        async function initApp() {
+            try {
+                const normalizeAliasTag = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+                const aliasResult = await tursoQuery([{ sql: "SELECT display_name, showdown_tag FROM player_aliases" }]);
+                if (aliasResult && aliasResult[0]) {
+                    aliasResult[0].forEach(row => {
+                        const disp = (row.display_name || '').trim();
+                        const rawTags = String(row.showdown_tag || '').split(',');
+                        rawTags.forEach((rawTag, idx) => {
+                            const cleanTag = rawTag.trim();
+                            const normTag = normalizeAliasTag(cleanTag);
+                            if (disp && normTag) {
+                                window.playerAliasesMap[cleanTag.toLowerCase()] = disp;
+                                window.playerAliasesMap[normTag] = disp;
+                                if (idx === 0) {
+                                    window.displayToTagMap[disp.toLowerCase()] = cleanTag;
+                                }
+                            }
+                        });
+                    });
+                }
+
+                const results = await tursoQuery([{ sql: "SELECT season FROM seasons ORDER BY season DESC" }]);
+                if (!results) return;
+
+                const seasons = results[0];
+                const seasonSelect = document.getElementById('seasonSelect');
+                seasonSelect.innerHTML = '';
+
+                if (!seasons || seasons.length === 0) {
+                    seasonSelect.innerHTML = '<option value="">No seasons found</option>';
+                    return;
+                }
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const requestedSeason = urlParams.get('season');
+
+                seasons.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.season;
+                    opt.innerText = `Season ${s.season}`;
+                    if (requestedSeason && String(s.season) === String(requestedSeason)) {
+                        opt.selected = true;
+                    }
+                    seasonSelect.appendChild(opt);
+                });
+
+                loadSeasonalData();
+            } catch (err) {
+                console.error("Initialization error:", err);
+                document.getElementById('newsletterContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error initializing newsletter: ${err.message}</div>`;
+            }
+        }
+
+        async function loadSeasonalData() {
+            const season = document.getElementById('seasonSelect').value;
+            if (!season) return;
+
+            try {
+                const results = await tursoQuery([
+                    {
+                        sql: `SELECT m.match_id, m.conference, m.week, m.player_1, m.player_2, 
+                                     g.game_number, g.game_id, g.replay_url, g.winner, g.turns 
+                              FROM matches m 
+                              LEFT JOIN match_games g ON m.match_id = g.match_id 
+                              WHERE m.season = ? 
+                              ORDER BY m.week ASC, m.conference ASC, m.match_id ASC, g.game_number ASC`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT s.stat_id, s.game_id, s.player, s.pokemon, s.faint_type, s.faint_source, s.faint_move,
+                                     s.direct_kos, s.indirect_kos, s.self_kos, s.total_damage, s.direct_damage, s.indirect_damage,
+                                     s.hazard_damage, s.hits_taken, s.damage_taken, s.damage_healed, s.active_turns, s.survived, s.fainted, s.battle_won
+                              FROM match_pokemon_stats s
+                              JOIN match_games g ON s.game_id = g.game_id
+                              JOIN matches m ON g.match_id = m.match_id
+                              WHERE m.season = ?`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT pokemon_name, draft_cost FROM pokemon_draft_costs WHERE season = ?`,
+                        args: [season]
+                    },
+                    {
+                        sql: `SELECT total_draft_budget FROM seasons WHERE season = ?`,
+                        args: [season]
+                    }
+                ]);
+
+                if (!results) return;
+
+                rawMatches = results[0] || [];
+                rawStats = results[1] || [];
+
+                rawDraftCosts = {};
+                window._normalizedDraftCosts = null;
+                if (results[2]) {
+                    results[2].forEach(row => {
+                        rawDraftCosts[row.pokemon_name] = Number(row.draft_cost || 0);
+                    });
+                }
+
+                if (results[3] && results[3][0] && results[3][0].total_draft_budget) {
+                    totalSeasonBudget = Number(results[3][0].total_draft_budget);
+                }
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const requestedWeek = urlParams.get('week');
+
+                const weeksDesc = [...new Set(rawMatches.map(m => Number(m.week)))].sort((a, b) => b - a);
+                const weekSelect = document.getElementById('weekSelect');
+                weekSelect.innerHTML = '<option value="all">All Weeks (Newest First)</option>';
+
+                weeksDesc.forEach((w, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = w;
+                    opt.innerText = idx === 0 ? `Week ${w} (Latest Issue)` : `Week ${w}`;
+                    if (requestedWeek && String(w) === String(requestedWeek)) {
+                        opt.selected = true;
+                    }
+                    weekSelect.appendChild(opt);
+                });
+
+                renderNewsletter();
+            } catch (err) {
+                console.error("Error loading seasonal data:", err);
+                document.getElementById('newsletterContainer').innerHTML = `<div class="status-msg" style="color:#d93025;">Error loading seasonal data: ${err.message}</div>`;
+            }
+        }
+
+        function getConfBannerClass(confName) {
+            const lower = String(confName || '').toLowerCase();
+            if (lower.includes('blaze')) return 'pstats-banner-blaze';
+            if (lower.includes('volt')) return 'pstats-banner-volt';
+            return 'pstats-banner-neutral';
+        }
+
+        function buildReplayJsonUrl(replayUrl) {
+            if (!replayUrl) return '';
+            const trimmed = String(replayUrl).trim();
+            if (!trimmed) return '';
+            if (/\.json(\?|#|$)/i.test(trimmed)) return trimmed;
+            const clean = trimmed.split('?')[0].split('#')[0].replace(/\/+$/, '');
+            return `${clean}.json`;
+        }
+
+        function cleanShowdownSpeciesName(raw) {
+            if (!raw) return 'Unknown';
+            return String(raw).split(',')[0].trim() || 'Unknown';
+        }
+
+        function parseShowdownLogToNarrative(logText, p1Alias, p2Alias) {
+            const lines = String(logText || '').split(/\r?\n/);
+            const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
+            // Track species per slot+nickname and current active species per slot (e.g., p1a, p1b, p1)
+            const nickSpeciesBySlot = { p1: {}, p2: {} };
+            const activeSpeciesByPosition = {};
+            const baseSlotRoster = { p1: [], p2: [] };
+            let currentTurn = 0;
+            const leads = { p1: null, p2: null };
+            const milestones = [];
+
+            const getSideSlot = (posOrSlot) => {
+                const s = String(posOrSlot || '');
+                if (s.startsWith('p1')) return 'p1';
+                if (s.startsWith('p2')) return 'p2';
+                return null;
+            };
+
+            const parseActor = (actorToken) => {
+                const m = String(actorToken || '').match(/^(p[12][a-z]?):\s*(.+)$/);
+                if (!m) return { pos: null, side: getSideSlot(actorToken), nick: String(actorToken || '').trim() };
+                return { pos: m[1], side: getSideSlot(m[1]), nick: m[2].trim() };
+            };
+
+            const resolvePlayer = (side) => (side === 'p1' ? playersBySlot.p1 : side === 'p2' ? playersBySlot.p2 : 'Player');
+
+            const recordSpecies = (side, pos, nick, rawDetails) => {
+                if (!side) return null;
+                const cleanSp = cleanShowdownSpeciesName(rawDetails);
+                if (cleanSp && cleanSp !== 'Unknown') {
+                    if (nick) {
+                        nickSpeciesBySlot[side][nick] = cleanSp;
+                    }
+                    if (pos) {
+                        activeSpeciesByPosition[pos] = cleanSp;
+                    }
+                    return cleanSp;
+                }
+                if (pos && activeSpeciesByPosition[pos]) {
+                    return activeSpeciesByPosition[pos];
+                }
+                if (nick && nickSpeciesBySlot[side][nick]) {
+                    return nickSpeciesBySlot[side][nick];
+                }
+                return nick || 'Unknown Pokémon';
+            };
+
+            for (const rawLine of lines) {
+                if (!rawLine || !rawLine.startsWith('|')) continue;
+                const parts = rawLine.slice(1).split('|');
+                const cmd = parts[0];
+
+                if (cmd === 'player') {
+                    const slot = parts[1];
+                    const rawName = (parts[2] || '').trim();
+                    if ((slot === 'p1' || slot === 'p2') && rawName) {
+                        playersBySlot[slot] = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
+                    }
+                } else if (cmd === 'poke') {
+                    const side = getSideSlot(parts[1]);
+                    const sp = cleanShowdownSpeciesName(parts[2]);
+                    if (side && sp && sp !== 'Unknown') {
+                        baseSlotRoster[side].push(sp);
+                        nickSpeciesBySlot[side][sp] = sp;
+                    }
+                } else if (cmd === 'turn') {
+                    currentTurn = Number(parts[1] || 0);
+                } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
+                    const actor = parseActor(parts[1]);
+                    const species = recordSpecies(actor.side, actor.pos, actor.nick, parts[2]);
+                    if (cmd !== 'replace' && actor.side && !leads[actor.side]) {
+                        leads[actor.side] = `${resolvePlayer(actor.side)}'s ${species}`;
+                    }
+                } else if (cmd === '-mega') {
+                    const actor = parseActor(parts[1]);
+                    // parts[3] in Showdown is often the Mega Stone (e.g., Lopunnite); keep real species name
+                    const currentSp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    let megaDisplay = currentSp;
+                    if (currentSp && !currentSp.includes('-Mega') && !/^Mega\s+/i.test(currentSp)) {
+                        const stone = (parts[3] || '').trim().toLowerCase();
+                        if (stone.endsWith('ite x')) megaDisplay = `${currentSp}-Mega-X`;
+                        else if (stone.endsWith('ite y')) megaDisplay = `${currentSp}-Mega-Y`;
+                        else megaDisplay = `${currentSp}-Mega`;
+                        if (actor.pos) activeSpeciesByPosition[actor.pos] = megaDisplay;
+                        if (actor.side && actor.nick) nickSpeciesBySlot[actor.side][actor.nick] = megaDisplay;
+                    }
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.side)}'s ${megaDisplay} Mega Evolved`);
+                } else if (cmd === '-terastallize') {
+                    const actor = parseActor(parts[1]);
+                    const species = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    const teraType = (parts[2] || '').trim();
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.side)}'s ${species} Terastallized (${teraType})`);
+                } else if (cmd === 'faint') {
+                    const actor = parseActor(parts[1]);
+                    const species = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    milestones.push(`Turn ${currentTurn}: ${resolvePlayer(actor.side)}'s ${species} went down`);
+                } else if (cmd === 'win') {
+                    const rawWinner = (parts[1] || '').trim();
+                    const mappedWinner = typeof getDisplayName === 'function' ? getDisplayName(rawWinner) : rawWinner;
+                    milestones.push(`Turn ${currentTurn}: ${mappedWinner} sealed the win`);
+                }
+            }
+
+            const summaryText = milestones.length > 0
+                ? `Opened with ${leads.p1 || 'unknown lead'} vs. ${leads.p2 || 'unknown lead'}. Key moments: ${milestones.join('; ')}.`
+                : `Opened with ${leads.p1 || 'unknown lead'} vs. ${leads.p2 || 'unknown lead'} (${currentTurn} turns).`;
+
+            return { summaryText, totalTurns: currentTurn };
+        }
+
+        const KNOWN_Z_MOVES = new Set([
+            '10,000,000 Volt Thunderbolt', 'Acid Downpour', 'All-Out Pummeling', 'Black Hole Eclipse',
+            'Bloom Doom', 'Breakneck Blitz', 'Catastropika', 'Clangorous Soulblaze',
+            'Continental Crush', 'Corkscrew Crash', 'Gigavolt Havoc', 'Guardian of Alola',
+            'Hydro Vortex', 'Inferno Overdrive', 'Let\'s Snuggle Forever', 'Light That Burns the Sky',
+            'Malicious Moonsault', 'Menacing Moonraze Maelstrom', 'Never-Ending Nightmare',
+            'Oceanic Operetta', 'Pulverizing Pancake', 'Savage Spin-Out', 'Searing Sunraze Smash',
+            'Shattered Psyche', 'Sinister Arrow Raid', 'Soul Stealing 7-Star Strike',
+            'Splintered Stormshards', 'Stoked Sparksurfer', 'Subzero Slammer', 'Supersonic Skystrike',
+            'Tectonic Rage', 'Twinkle Tackle'
+        ]);
+
+        function isZMoveName(moveName, sawZPowerOnTurn) {
+            const clean = String(moveName || '').trim();
+            if (!clean) return false;
+            if (KNOWN_Z_MOVES.has(clean)) return true;
+            if (sawZPowerOnTurn) return true;
+            return false;
+        }
+
+        function normalizeMonLookupKey(species) {
+            return String(species || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+
+        function parseShowdownMonIntel(logText, p1Alias, p2Alias) {
+            const lines = String(logText || '').split(/\r?\n/);
+            const playersBySlot = { p1: p1Alias || 'Player 1', p2: p2Alias || 'Player 2' };
+            const nickSpeciesBySlot = { p1: {}, p2: {} };
+            const activeSpeciesByPosition = {};
+            const monIntelBySideSp = {};
+            let currentTurn = 0;
+            const lastMoveBySide = { p1: null, p2: null };
+            const zPowerSideByTurn = {};
+
+            const getSideSlot = (posOrSlot) => {
+                const s = String(posOrSlot || '');
+                if (s.startsWith('p1')) return 'p1';
+                if (s.startsWith('p2')) return 'p2';
+                return null;
+            };
+
+            const parseActor = (actorToken) => {
+                const m = String(actorToken || '').match(/^(p[12][a-z]?):\s*(.+)$/);
+                if (!m) return { pos: null, side: getSideSlot(actorToken), nick: String(actorToken || '').trim() };
+                return { pos: m[1], side: getSideSlot(m[1]), nick: m[2].trim() };
+            };
+
+            const resolvePlayerName = (side) => {
+                if (side === 'p1') return playersBySlot.p1;
+                if (side === 'p2') return playersBySlot.p2;
+                return 'Opponent';
+            };
+
+            const ensureIntel = (side, sp) => {
+                if (!side || !sp || sp === 'Unknown') return null;
+                const key = `${side}::${normalizeMonLookupKey(sp)}`;
+                if (!monIntelBySideSp[key]) {
+                    monIntelBySideSp[key] = {
+                        species: sp,
+                        moves: [],
+                        zMoves: [],
+                        items: [],
+                        kos: []
+                    };
+                }
+                return monIntelBySideSp[key];
+            };
+
+            const recordMove = (side, sp, mv, isZ) => {
+                const d = ensureIntel(side, sp);
+                const cleanMv = String(mv || '').trim();
+                if (!d || !cleanMv) return;
+                if (isZ) {
+                    if (!d.zMoves.includes(cleanMv) && !d.moves.includes(cleanMv)) {
+                        d.zMoves.push(cleanMv);
+                    }
+                    return;
+                }
+                if (!d.moves.includes(cleanMv) && !d.zMoves.includes(cleanMv)) {
+                    // Enforce standard 4-move cap per Pokémon per battle
+                    if (d.moves.length < 4) {
+                        d.moves.push(cleanMv);
+                    }
+                }
+            };
+
+            const recordItem = (side, sp, it) => {
+                const d = ensureIntel(side, sp);
+                const cleanIt = String(it || '').trim();
+                if (d && cleanIt && !d.items.includes(cleanIt)) {
+                    d.items.push(cleanIt);
+                }
+            };
+
+            const recordSpecies = (side, pos, nick, rawDetails) => {
+                if (!side) return null;
+                const cleanSp = cleanShowdownSpeciesName(rawDetails);
+                if (cleanSp && cleanSp !== 'Unknown') {
+                    if (nick) nickSpeciesBySlot[side][nick] = cleanSp;
+                    if (pos) activeSpeciesByPosition[pos] = cleanSp;
+                    ensureIntel(side, cleanSp);
+                    return cleanSp;
+                }
+                if (pos && activeSpeciesByPosition[pos]) return activeSpeciesByPosition[pos];
+                if (nick && nickSpeciesBySlot[side][nick]) return nickSpeciesBySlot[side][nick];
+                return nick || 'Unknown Pokémon';
+            };
+
+            for (const rawLine of lines) {
+                if (!rawLine || !rawLine.startsWith('|')) continue;
+                const parts = rawLine.slice(1).split('|');
+                const cmd = parts[0];
+
+                if (cmd === 'player') {
+                    const slot = parts[1];
+                    const rawName = (parts[2] || '').trim();
+                    if ((slot === 'p1' || slot === 'p2') && rawName) {
+                        playersBySlot[slot] = typeof getDisplayName === 'function' ? getDisplayName(rawName) : rawName;
+                    }
+                } else if (cmd === 'turn') {
+                    currentTurn = Number(parts[1] || 0);
+                } else if (cmd === '-zpower') {
+                    const actor = parseActor(parts[1]);
+                    if (actor.side) {
+                        zPowerSideByTurn[`${currentTurn}::${actor.side}`] = true;
+                    }
+                } else if (cmd === 'switch' || cmd === 'drag' || cmd === 'replace') {
+                    const actor = parseActor(parts[1]);
+                    recordSpecies(actor.side, actor.pos, actor.nick, parts[2]);
+                } else if (cmd === '-mega') {
+                    const actor = parseActor(parts[1]);
+                    const curSp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    const stone = (parts[3] || '').trim();
+                    let megaSp = curSp;
+                    if (curSp && !curSp.includes('-Mega') && !/^Mega\s+/i.test(curSp)) {
+                        const lowStone = stone.toLowerCase();
+                        if (lowStone.endsWith('ite x')) megaSp = `${curSp}-Mega-X`;
+                        else if (lowStone.endsWith('ite y')) megaSp = `${curSp}-Mega-Y`;
+                        else megaSp = `${curSp}-Mega`;
+                        if (actor.pos) activeSpeciesByPosition[actor.pos] = megaSp;
+                        if (actor.side && actor.nick) nickSpeciesBySlot[actor.side][actor.nick] = megaSp;
+                    }
+                    if (stone) {
+                        recordItem(actor.side, megaSp, stone);
+                        recordItem(actor.side, curSp, stone);
+                    }
+                } else if (cmd === 'move') {
+                    const actor = parseActor(parts[1]);
+                    const moveName = (parts[2] || '').trim();
+                    const targetActor = parseActor(parts[3]);
+                    const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    if (actor.side && sp && moveName) {
+                        const zKey = `${currentTurn}::${actor.side}`;
+                        const usedZ = isZMoveName(moveName, Boolean(zPowerSideByTurn[zKey]));
+                        if (usedZ) delete zPowerSideByTurn[zKey];
+                        recordMove(actor.side, sp, moveName, usedZ);
+                        lastMoveBySide[actor.side] = {
+                            turn: currentTurn,
+                            attackerSide: actor.side,
+                            attackerSp: sp,
+                            move: moveName,
+                            targetSide: targetActor.side,
+                            targetSp: recordSpecies(targetActor.side, targetActor.pos, targetActor.nick, null)
+                        };
+                    }
+                } else if (cmd === '-item' || cmd === '-enditem') {
+                    const actor = parseActor(parts[1]);
+                    const itemName = (parts[2] || '').trim();
+                    const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    if (actor.side && sp && itemName) {
+                        recordItem(actor.side, sp, itemName);
+                    }
+                } else if (cmd === '-activate') {
+                    const actor = parseActor(parts[1]);
+                    const eff = (parts[2] || '').trim();
+                    if (eff.toLowerCase().startsWith('item:')) {
+                        const itemName = eff.split(':').slice(1).join(':').trim();
+                        const sp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                        if (actor.side && sp && itemName) {
+                            recordItem(actor.side, sp, itemName);
+                        }
+                    }
+                } else if (cmd === 'faint') {
+                    const actor = parseActor(parts[1]);
+                    const victimSp = recordSpecies(actor.side, actor.pos, actor.nick, null);
+                    const oppSide = actor.side === 'p1' ? 'p2' : (actor.side === 'p2' ? 'p1' : null);
+                    const lm = oppSide ? lastMoveBySide[oppSide] : null;
+                    if (oppSide && lm && lm.turn === currentTurn && lm.attackerSp) {
+                        const attIntel = ensureIntel(oppSide, lm.attackerSp);
+                        if (attIntel) {
+                            attIntel.kos.push({
+                                turn: currentTurn,
+                                victim: victimSp || 'opponent',
+                                victimOwner: resolvePlayerName(actor.side),
+                                move: lm.move
+                            });
+                        }
+                    }
+                }
+            }
+
+            return monIntelBySideSp;
+        }
+
+        async function fetchReplayMonIntel(game) {
+            const jsonUrl = buildReplayJsonUrl(game.replay_url);
+            if (!jsonUrl) return null;
+            if (replayMonIntelCache[jsonUrl]) return replayMonIntelCache[jsonUrl];
+
+            let data = replayJsonCache[jsonUrl];
+            if (!data) {
+                const resp = await fetch(jsonUrl);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                data = await resp.json();
+                replayJsonCache[jsonUrl] = data;
+            }
+            const logText = data && (data.log || data.battlelog || '');
+            if (!logText) return null;
+
+            const intelMap = parseShowdownMonIntel(logText, getDisplayName(game.player_1), getDisplayName(game.player_2));
+            replayMonIntelCache[jsonUrl] = intelMap;
+            return intelMap;
+        }
+
+        function lookupMonIntelAcrossGames(games, playerName, species) {
+            const targetOwner = String(getDisplayName ? getDisplayName(playerName) : playerName || '').toLowerCase();
+            const targetSpNorm = normalizeMonLookupKey(species);
+            const baseSpNorm = normalizeMonLookupKey(String(species || '').split('-')[0]);
+
+            const moves = [];
+            const zMoves = [];
+            const items = [];
+            const kos = [];
+
+            (games || []).forEach(g => {
+                const jsonUrl = buildReplayJsonUrl(g.replay_url);
+                if (!jsonUrl || !replayMonIntelCache[jsonUrl]) return;
+                const intelMap = replayMonIntelCache[jsonUrl];
+
+                const p1Disp = String(getDisplayName ? getDisplayName(g.player_1) : g.player_1 || '').toLowerCase();
+                const p2Disp = String(getDisplayName ? getDisplayName(g.player_2) : g.player_2 || '').toLowerCase();
+                let side = null;
+                if (targetOwner && p1Disp === targetOwner) side = 'p1';
+                else if (targetOwner && p2Disp === targetOwner) side = 'p2';
+
+                const candidateSides = side ? [side] : ['p1', 'p2'];
+                candidateSides.forEach(s => {
+                    // Prefer exact species match; fall back to base species only if exact key isn't present
+                    const exactEntries = Object.entries(intelMap).filter(([k]) => {
+                        if (!k.startsWith(`${s}::`)) return false;
+                        return (k.split('::')[1] || '') === targetSpNorm;
+                    });
+
+                    const matchedEntries = exactEntries.length > 0
+                        ? exactEntries
+                        : Object.entries(intelMap).filter(([k]) => {
+                            if (!k.startsWith(`${s}::`)) return false;
+                            const kSp = k.split('::')[1] || '';
+                            return baseSpNorm && (kSp === baseSpNorm || kSp.startsWith(`${baseSpNorm}mega`));
+                        });
+
+                    matchedEntries.forEach(([, val]) => {
+                        (val.moves || []).forEach(m => {
+                            if (!moves.includes(m) && !zMoves.includes(m) && moves.length < 4) {
+                                moves.push(m);
+                            }
+                        });
+                        (val.zMoves || []).forEach(zm => {
+                            if (!zMoves.includes(zm)) zMoves.push(zm);
+                        });
+                        (val.items || []).forEach(it => { if (!items.includes(it)) items.push(it); });
+                        (val.kos || []).forEach(ko => {
+                            const label = `T${ko.turn} vs. ${ko.victim} (${ko.move})`;
+                            if (!kos.includes(label)) kos.push(label);
+                        });
+                    });
+                });
+            });
+
+            const allMoves = [...moves, ...zMoves];
+            return { moves: allMoves, zMoves, items, kos };
+        }
+
+        function buildMonIntelSummaryLine(intel) {
+            if (!intel) return '';
+            const bits = [];
+            if (intel.kos && intel.kos.length > 0) {
+                bits.push(`<strong>Key KOs:</strong> ${intel.kos.join(', ')}`);
+            }
+            if (intel.items && intel.items.length > 0) {
+                bits.push(`<strong>Item${intel.items.length === 1 ? '' : 's'}:</strong> ${intel.items.join(', ')}`);
+            }
+            if (intel.moves && intel.moves.length > 0) {
+                bits.push(`<strong>Revealed Moves:</strong> ${intel.moves.join(', ')}`);
+            }
+            return bits.length > 0 ? `<div class="nl-spotlight-intel">${bits.join(' &middot; ')}</div>` : '';
+        }
+
+        function prefetchReplayIntelForMatches(matchList) {
+            const urlsToFetch = new Set();
+            (matchList || []).forEach(mg => {
+                (mg.games || []).forEach(g => {
+                    const url = buildReplayJsonUrl(g.replay_url);
+                    if (url && !replayMonIntelCache[url] && !replayIntelFetchInFlight.has(url)) {
+                        urlsToFetch.add(url);
+                    }
+                });
+            });
+
+            if (urlsToFetch.size === 0) return;
+
+            const promises = Array.from(urlsToFetch).map(async url => {
+                replayIntelFetchInFlight.add(url);
+                try {
+                    const resp = await fetch(url);
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+                    replayJsonCache[url] = data;
+                    const logText = data && (data.log || data.battlelog || '');
+                    if (logText) {
+                        replayMonIntelCache[url] = parseShowdownMonIntel(logText, '', '');
+                    }
+                } catch (_) {
+                    // Ignore network/CORS errors silently so rendering remains resilient
+                } finally {
+                    replayIntelFetchInFlight.delete(url);
+                }
+            });
+
+            Promise.allSettled(promises).then(() => {
+                renderNewsletter();
+            });
+        }
+
+        async function fetchReplayNarrative(game) {
+            const jsonUrl = buildReplayJsonUrl(game.replay_url);
+            if (!jsonUrl) throw new Error('No replay URL logged');
+            if (replayParsedCache[jsonUrl]) return { ...replayParsedCache[jsonUrl], jsonUrl };
+
+            let data = replayJsonCache[jsonUrl];
+            if (!data) {
+                const resp = await fetch(jsonUrl);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                data = await resp.json();
+                replayJsonCache[jsonUrl] = data;
+            }
+            const logText = data && (data.log || data.battlelog || '');
+            if (!logText) throw new Error('No battle log in JSON');
+
+            const parsed = parseShowdownLogToNarrative(logText, getDisplayName(game.player_1), getDisplayName(game.player_2));
+            replayParsedCache[jsonUrl] = parsed;
+            return { ...parsed, jsonUrl };
+        }
+
+        async function toggleReplayRecap(matchId) {
+            const key = String(matchId);
+            const boxEl = document.getElementById(`pbp-box-${key}`);
+            if (!boxEl) return;
+
+            if (openPlayByPlayMatches.has(key)) {
+                openPlayByPlayMatches.delete(key);
+                boxEl.style.display = 'none';
+                return;
+            }
+
+            openPlayByPlayMatches.add(key);
+            boxEl.style.display = 'block';
+            boxEl.innerHTML = '<div class="nl-pbp-meta">Pulling game-by-game replay logs...</div>';
+
+            const games = rawMatches
+                .filter(m => String(m.match_id) === key && m.game_number)
+                .sort((a, b) => Number(a.game_number) - Number(b.game_number));
+
+            const parts = [];
+            for (const g of games) {
+                if (!g.replay_url) {
+                    parts.push(`<div class="nl-pbp-game-title">Game ${g.game_number}</div><div class="nl-pbp-meta">No replay link attached.</div>`);
+                    continue;
+                }
+                try {
+                    const { summaryText, jsonUrl } = await fetchReplayNarrative(g);
+                    parts.push(`
+                        <div class="nl-pbp-game-title">Game ${g.game_number} <span class="nl-pbp-meta">&middot; <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Replay JSON</a></span></div>
+                        <div>${summaryText}</div>
+                    `);
+                } catch (err) {
+                    const jsonUrl = buildReplayJsonUrl(g.replay_url);
+                    parts.push(`
+                        <div class="nl-pbp-game-title">Game ${g.game_number}</div>
+                        <div class="nl-pbp-meta" style="color:#d93025;">Could not fetch replay JSON (${err.message}). <a href="${jsonUrl}" target="_blank" rel="noopener noreferrer">Open JSON</a></div>
+                    `);
+                }
+            }
+            boxEl.innerHTML = parts.join('');
+        }
+
+        function copyNewsletterText(weekKey) {
+            const targetId = weekKey === 'all' ? 'newsletterContainer' : `nl-issue-${weekKey}`;
+            const el = document.getElementById(targetId);
+            if (!el) return;
+
+            const clone = el.cloneNode(true);
+            clone.querySelectorAll('button, select, .nl-toolbar').forEach(n => n.remove());
+            const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Newsletter copied to clipboard!');
+                }).catch(() => {
+                    prompt('Copy newsletter text below:', text);
+                });
+            } else {
+                prompt('Copy newsletter text below:', text);
+            }
+        }
+
+        function computeWeeklyPokemonSpotlights(allMatchList, statsByGameId, wk) {
+            // 1. Track cumulative games brought across the season up to week `wk` per conference
+            const cumulativeGamesBroughtByConf = {};
+
+            allMatchList.forEach(mg => {
+                const matchWk = Number(mg.info.week);
+                if (matchWk > wk) return;
+                const conf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                if (!cumulativeGamesBroughtByConf[conf]) cumulativeGamesBroughtByConf[conf] = {};
+
+                mg.games.forEach(g => {
+                    const gStats = statsByGameId[String(g.game_id)] || [];
+                    gStats.forEach(st => {
+                        const sp = st.pokemon || 'Unknown';
+                        const owner = getDisplayName(st.player);
+                        const key = `${owner}::${sp}`;
+                        cumulativeGamesBroughtByConf[conf][key] = (cumulativeGamesBroughtByConf[conf][key] || 0) + 1;
+                    });
+                });
+            });
+
+            // 2. Aggregate Week `wk` performance per player-Pokémon in each conference
+            const weeklyPerfByConf = {};
+
+            allMatchList.forEach(mg => {
+                if (Number(mg.info.week) !== wk) return;
+                const conf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                if (!weeklyPerfByConf[conf]) weeklyPerfByConf[conf] = {};
+
+                mg.games.forEach(g => {
+                    const gStats = statsByGameId[String(g.game_id)] || [];
+                    gStats.forEach(st => {
+                        const species = st.pokemon || 'Unknown';
+                        const owner = getDisplayName(st.player);
+                        const key = `${owner}::${species}`;
+
+                        if (!weeklyPerfByConf[conf][key]) {
+                            const cost = resolvePokemonDraftCost(species, rawDraftCosts);
+                            const totalBroughtSoFar = (cumulativeGamesBroughtByConf[conf] && cumulativeGamesBroughtByConf[conf][key]) || 1;
+                            weeklyPerfByConf[conf][key] = {
+                                species,
+                                owner,
+                                conf,
+                                cost,
+                                totalBroughtSoFar,
+                                gamesThisWeek: 0,
+                                gamesWon: 0,
+                                directKos: 0,
+                                indirectKos: 0,
+                                totalKos: 0,
+                                totalDamage: 0,
+                                damageHealed: 0,
+                                survivedCount: 0,
+                                activeTurns: 0
+                            };
+                        }
+
+                        const entry = weeklyPerfByConf[conf][key];
+                        const dKo = Number(st.direct_kos || 0);
+                        const iKo = Number(st.indirect_kos || 0);
+                        entry.gamesThisWeek += 1;
+                        entry.gamesWon += Number(st.battle_won || 0);
+                        entry.directKos += dKo;
+                        entry.indirectKos += iKo;
+                        entry.totalKos += (dKo + iKo);
+                        entry.totalDamage += Number(st.total_damage || 0);
+                        entry.damageHealed += Number(st.damage_healed || 0);
+                        entry.survivedCount += Number(st.survived || 0);
+                        entry.activeTurns += Number(st.active_turns || 0);
+                    });
+                });
+            });
+
+            // 3. Score candidates for Overall Standout MVP and High-Value Niche Pick
+            const spotlightsByConf = {};
+
+            Object.keys(weeklyPerfByConf).sort((a, b) => a.localeCompare(b)).forEach(conf => {
+                const candidates = Object.values(weeklyPerfByConf[conf]).map(c => {
+                    const dominanceScore =
+                        (c.totalKos * 115) +
+                        (c.totalDamage * 0.85) +
+                        (c.damageHealed * 0.25) +
+                        (c.survivedCount * 22) +
+                        (c.gamesWon * 28) +
+                        (c.activeTurns * 1.5);
+
+                    return { ...c, dominanceScore };
+                });
+
+                if (candidates.length === 0) {
+                    spotlightsByConf[conf] = { mvp: null, niche: null };
+                    return;
+                }
+
+                // Overall Standout MVP
+                const mvpSorted = [...candidates].sort((a, b) =>
+                    b.dominanceScore - a.dominanceScore ||
+                    b.totalKos - a.totalKos ||
+                    b.totalDamage - a.totalDamage
+                );
+                const mvp = mvpSorted[0];
+
+                // Low-point threshold: <= 10 pts when known draft costs exist
+                const knownCosts = Object.values(rawDraftCosts).filter(v => v > 0).sort((a, b) => a - b);
+                const lowPointCap = knownCosts.length > 0
+                    ? Math.min(10, Math.max(6, knownCosts[Math.floor(knownCosts.length * 0.4)] || 10))
+                    : 10;
+
+                // Strictly prefer known low-point draft picks (cost > 0 && cost <= lowPointCap) with real weekly production
+                let nichePool = candidates.filter(c =>
+                    c.cost > 0 &&
+                    c.cost <= lowPointCap &&
+                    (c.totalKos >= 1 || c.totalDamage >= 110)
+                );
+
+                const nonMvpNiche = nichePool.filter(c => !(c.owner === mvp.owner && c.species === mvp.species));
+                if (nonMvpNiche.length > 0) {
+                    nichePool = nonMvpNiche;
+                }
+
+                nichePool.forEach(c => {
+                    // Rarity weight rewards Pokémon brought sparingly across the season
+                    const rarityWeight = 1 / Math.sqrt(Math.max(1, c.totalBroughtSoFar));
+                    // Budget multiplier rewards lower point cost
+                    const costMultiplier = Math.pow(12 / Math.max(1, c.cost), 1.35);
+                    c.nicheValueScore = c.dominanceScore * costMultiplier * rarityWeight;
+                });
+
+                nichePool.sort((a, b) =>
+                    b.nicheValueScore - a.nicheValueScore ||
+                    a.cost - b.cost ||
+                    a.totalBroughtSoFar - b.totalBroughtSoFar
+                );
+
+                const confWeekGames = [];
+                allMatchList.forEach(mg => {
+                    if (Number(mg.info.week) !== wk) return;
+                    const mConf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                    if (mConf === conf) {
+                        (mg.games || []).forEach(g => confWeekGames.push(g));
+                    }
+                });
+
+                const attachIntel = (monObj) => {
+                    if (!monObj) return null;
+                    monObj.intel = lookupMonIntelAcrossGames(confWeekGames, monObj.owner, monObj.species);
+                    return monObj;
+                };
+
+                spotlightsByConf[conf] = {
+                    mvp: attachIntel(mvp),
+                    niche: attachIntel(nichePool[0] || null)
+                };
+            });
+
+            return spotlightsByConf;
+        }
+
+        function computeCumulativeConferenceRankings(allMatchList, statsByGameId, upToWeekNum) {
+            const confPlayers = {};
+            const playerStats = {};
+
+            const ensurePlayer = (conf, name) => {
+                if (!confPlayers[conf]) confPlayers[conf] = new Set();
+                confPlayers[conf].add(name);
+                const key = `${conf}::${name}`;
+                if (!playerStats[key]) {
+                    playerStats[key] = {
+                        name,
+                        conf,
+                        setWins: 0,
+                        setLosses: 0,
+                        gameWins: 0,
+                        gameLosses: 0,
+                        kos: 0,
+                        damageDealt: 0,
+                        damageTaken: 0,
+                        survived: 0,
+                        fainted: 0,
+                        weekResult: 'Bye / Pending'
+                    };
+                }
+                return playerStats[key];
+            };
+
+            allMatchList.forEach(mg => {
+                const info = mg.info;
+                const conf = info.conference ? String(info.conference).trim() : 'Main';
+                const p1 = getDisplayName(info.player_1);
+                const p2 = getDisplayName(info.player_2);
+                ensurePlayer(conf, p1);
+                ensurePlayer(conf, p2);
+            });
+
+            allMatchList.forEach(mg => {
+                const info = mg.info;
+                const wk = Number(info.week);
+                if (wk > upToWeekNum) return;
+
+                const conf = info.conference ? String(info.conference).trim() : 'Main';
+                const p1 = getDisplayName(info.player_1);
+                const p2 = getDisplayName(info.player_2);
+                const s1 = ensurePlayer(conf, p1);
+                const s2 = ensurePlayer(conf, p2);
+
+                let p1Wins = 0;
+                let p2Wins = 0;
+
+                mg.games.forEach(g => {
+                    const wDisp = getDisplayName(g.winner);
+                    if (wDisp) {
+                        if (wDisp.toLowerCase() === p1.toLowerCase()) {
+                            p1Wins++;
+                            s1.gameWins++;
+                            s2.gameLosses++;
+                        } else if (wDisp.toLowerCase() === p2.toLowerCase()) {
+                            p2Wins++;
+                            s2.gameWins++;
+                            s1.gameLosses++;
+                        }
+                    }
+
+                    const gStats = statsByGameId[String(g.game_id)] || [];
+                    gStats.forEach(st => {
+                        const stPlayer = getDisplayName(st.player);
+                        const target = stPlayer.toLowerCase() === p1.toLowerCase()
+                            ? s1
+                            : stPlayer.toLowerCase() === p2.toLowerCase()
+                                ? s2
+                                : null;
+                        if (target) {
+                            target.kos += Number(st.direct_kos || 0) + Number(st.indirect_kos || 0);
+                            target.damageDealt += Number(st.total_damage || 0);
+                            target.damageTaken += Number(st.damage_taken || 0);
+                            target.survived += Number(st.survived || 0);
+                            target.fainted += Number(st.fainted || (Number(st.survived || 0) === 0 ? 1 : 0));
+                        }
+                    });
+                });
+
+                if (p1Wins > 0 || p2Wins > 0) {
+                    if (p1Wins > p2Wins) {
+                        s1.setWins++;
+                        s2.setLosses++;
+                        if (wk === upToWeekNum) {
+                            s1.weekResult = `Defeated ${p2} (${p1Wins}-${p2Wins})`;
+                            s2.weekResult = `Lost to ${p1} (${p2Wins}-${p1Wins})`;
+                        }
+                    } else if (p2Wins > p1Wins) {
+                        s2.setWins++;
+                        s1.setLosses++;
+                        if (wk === upToWeekNum) {
+                            s2.weekResult = `Defeated ${p1} (${p2Wins}-${p1Wins})`;
+                            s1.weekResult = `Lost to ${p2} (${p1Wins}-${p2Wins})`;
+                        }
+                    }
+                } else if (wk === upToWeekNum) {
+                    s1.weekResult = `Scheduled vs. ${p2}`;
+                    s2.weekResult = `Scheduled vs. ${p1}`;
+                }
+            });
+
+            const rankingsByConf = {};
+            Object.keys(confPlayers).sort((a, b) => a.localeCompare(b)).forEach(conf => {
+                const list = Array.from(confPlayers[conf]).map(name => {
+                    const st = playerStats[`${conf}::${name}`];
+                    const setsPlayed = st.setWins + st.setLosses;
+                    const gamesPlayed = st.gameWins + st.gameLosses;
+                    const setWinRate = setsPlayed > 0 ? st.setWins / setsPlayed : 0;
+                    const gameDiff = st.gameWins - st.gameLosses;
+                    const koDiff = st.kos - st.fainted;
+                    const netDmgPerGame = gamesPlayed > 0 ? (st.damageDealt - st.damageTaken) / gamesPlayed : 0;
+
+                    const powerScore =
+                        (st.setWins * 100) +
+                        (setWinRate * 40) +
+                        (gameDiff * 18) +
+                        (koDiff * 3.5) +
+                        (netDmgPerGame * 0.12);
+
+                    return {
+                        ...st,
+                        setsPlayed,
+                        gamesPlayed,
+                        gameDiff,
+                        koDiff,
+                        powerScore
+                    };
+                });
+
+                list.sort((a, b) =>
+                    b.powerScore - a.powerScore ||
+                    b.setWins - a.setWins ||
+                    b.gameDiff - a.gameDiff ||
+                    b.koDiff - a.koDiff ||
+                    a.name.localeCompare(b.name)
+                );
+
+                list.forEach((item, idx) => {
+                    item.rank = idx + 1;
+                });
+
+                rankingsByConf[conf] = list;
+            });
+
+            return rankingsByConf;
+        }
+
+        function getEnteringStandingMap(allMatchList, statsByGameId, wk) {
+            // For wk > 1, entering standings are through wk - 1; for wk === 1, players enter 0-0 (unranked/equal).
+            const prevRanks = wk > 1 ? computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk - 1) : {};
+            const enteringMap = {};
+
+            Object.keys(prevRanks).forEach(conf => {
+                (prevRanks[conf] || []).forEach(p => {
+                    enteringMap[`${conf}::${p.name.toLowerCase()}`] = {
+                        rank: p.rank,
+                        setWins: p.setWins,
+                        setLosses: p.setLosses,
+                        wasUndefeated: p.setLosses === 0 && p.setWins > 0
+                    };
+                });
+            });
+            return enteringMap;
+        }
+
+        function buildMatchHighlightWriteup(mg, wk, statsByGameId, enteringMap = {}) {
+            const info = mg.info;
+            const conf = info.conference ? String(info.conference).trim() : 'Main';
+            const p1 = getDisplayName(info.player_1);
+            const p2 = getDisplayName(info.player_2);
+            const games = [...mg.games].sort((a, b) => Number(a.game_number) - Number(b.game_number));
+
+            let p1Wins = 0;
+            let p2Wins = 0;
+            const gameNotes = [];
+            let seriesTopMon = null;
+
+            games.forEach(g => {
+                const wDisp = getDisplayName(g.winner);
+                const turns = Number(g.turns || 0);
+                if (wDisp) {
+                    if (wDisp.toLowerCase() === p1.toLowerCase()) p1Wins++;
+                    else if (wDisp.toLowerCase() === p2.toLowerCase()) p2Wins++;
+                }
+
+                const gStats = statsByGameId[String(g.game_id)] || [];
+                let gMvp = null;
+                gStats.forEach(st => {
+                    const owner = getDisplayName(st.player);
+                    const sp = st.pokemon || 'Unknown';
+                    const kos = Number(st.direct_kos || 0) + Number(st.indirect_kos || 0);
+                    const dmg = Number(st.total_damage || 0);
+                    const score = (kos * 100) + dmg;
+
+                    if (!gMvp || score > gMvp.score) {
+                        gMvp = { owner, sp, kos, dmg, score };
+                    }
+                    if (!seriesTopMon || score > seriesTopMon.score) {
+                        seriesTopMon = { owner, sp, kos, dmg, score };
+                    }
+                });
+
+                if (wDisp) {
+                    let tempoPhrase = '';
+                    if (turns > 0 && turns <= 18) tempoPhrase = `in a fast ${turns}-turn blitz`;
+                    else if (turns >= 40) tempoPhrase = `after a grueling ${turns}-turn marathon`;
+                    else if (turns > 0) tempoPhrase = `in ${turns} turns`;
+
+                    const starPhrase = gMvp && (gMvp.kos > 0 || gMvp.dmg > 0)
+                        ? ` behind ${gMvp.owner}'s ${gMvp.sp} (${gMvp.kos} KO${gMvp.kos === 1 ? '' : 's'}, ${gMvp.dmg}% damage)`
+                        : '';
+
+                    gameNotes.push(`Game ${g.game_number} went to ${wDisp}${tempoPhrase ? ' ' + tempoPhrase : ''}${starPhrase}.`);
+                }
+            });
+
+            if (p1Wins === 0 && p2Wins === 0) {
+                return {
+                    headline: `${p1} vs. ${p2} — Awaiting Results`,
+                    text: `This Week ${wk} conference matchup between ${p1} and ${p2} has not been completed yet.`,
+                    upsetNote: null
+                };
+            }
+
+            const p1Won = p1Wins > p2Wins;
+            const winner = p1Won ? p1 : p2;
+            const loser = p1Won ? p2 : p1;
+            const wScore = Math.max(p1Wins, p2Wins);
+            const lScore = Math.min(p1Wins, p2Wins);
+
+            const winEntry = enteringMap[`${conf}::${winner.toLowerCase()}`];
+            const loseEntry = enteringMap[`${conf}::${loser.toLowerCase()}`];
+
+            const isRankUpset = Boolean(
+                winEntry && loseEntry &&
+                typeof winEntry.rank === 'number' && typeof loseEntry.rank === 'number' &&
+                winEntry.rank > loseEntry.rank &&
+                (winEntry.rank - loseEntry.rank) >= 2
+            );
+            const endedUndefeatedRun = Boolean(loseEntry && loseEntry.wasUndefeated);
+
+            let upsetCallout = '';
+            if (isRankUpset && endedUndefeatedRun) {
+                upsetCallout = ` Major upset alert: #${winEntry.rank} ${winner} knocked off #${loseEntry.rank} ${loser}, handing ${loser} their first loss of the season (${loseEntry.setWins}-0 entering Week ${wk}).`;
+            } else if (isRankUpset) {
+                upsetCallout = ` Upset alert: #${winEntry.rank} ${winner} took down higher-ranked #${loseEntry.rank} ${loser} (${loseEntry.setWins}-${loseEntry.setLosses} entering Week ${wk}).`;
+            } else if (endedUndefeatedRun) {
+                const rankLabel = loseEntry.rank ? `#${loseEntry.rank} ` : '';
+                upsetCallout = ` Undefeated run snapped: ${winner} handed ${rankLabel}${loser} their first defeat (${loseEntry.setWins}-0 entering Week ${wk}).`;
+            }
+
+            const headlinePrefix = (isRankUpset || endedUndefeatedRun) ? 'UPSET: ' : '';
+
+            const openingSentence = lScore === 0
+                ? `${winner} delivered a clean ${wScore}-${lScore} sweep over ${loser}.`
+                : `${winner} survived a tight ${wScore}-${lScore} back-and-forth set against ${loser}.`;
+
+            let standoutIntelNote = '';
+            if (seriesTopMon && (seriesTopMon.kos > 0 || seriesTopMon.dmg > 0)) {
+                const topIntel = lookupMonIntelAcrossGames(games, seriesTopMon.owner, seriesTopMon.sp);
+                const detailBits = [];
+                if (topIntel.kos.length > 0) detailBits.push(`key KOs: ${topIntel.kos.join(', ')}`);
+                if (topIntel.items.length > 0) detailBits.push(`item: ${topIntel.items.join(', ')}`);
+                if (topIntel.moves.length > 0) detailBits.push(`moves: ${topIntel.moves.join(', ')}`);
+                if (detailBits.length > 0) {
+                    standoutIntelNote = ` (${detailBits.join('; ')})`;
+                }
+            }
+
+            const standOutSentence = seriesTopMon && (seriesTopMon.kos > 0 || seriesTopMon.dmg > 0)
+                ? ` ${seriesTopMon.owner}'s ${seriesTopMon.sp} was the standout performer of the set${standoutIntelNote}.`
+                : '';
+
+            return {
+                headline: `${headlinePrefix}${winner} def. ${loser} (${wScore}-${lScore})`,
+                text: `${openingSentence}${upsetCallout} ${gameNotes.join(' ')}${standOutSentence}`,
+                upsetNote: upsetCallout ? upsetCallout.trim() : null
+            };
+        }
+
+        function renderSpotlightItemHtml(mon, badgeClass, badgeText, isNiche, playerFilter) {
+            if (!mon) {
+                return isNiche
+                    ? `<div class="nl-spotlight-item"><div class="nl-spotlight-content"><div class="nl-spotlight-badge-row"><span class="${badgeClass}">${badgeText}</span></div><div class="nl-spotlight-desc" style="color:#5f6368;">No low-point Pokémon qualified in this conference this week.</div></div></div>`
+                    : '';
+            }
+            const spriteUrl = typeof getSpriteUrl === 'function' ? getSpriteUrl(mon.species, 'color') : '';
+            const spriteHtml = spriteUrl
+                ? `<div class="nl-spotlight-sprite-box"><img src="${spriteUrl}" class="nl-spotlight-sprite" onerror="if (typeof handleImageError === 'function') handleImageError(this); else this.style.display='none';" /></div>`
+                : '';
+
+            const isHighlighted = playerFilter && mon.owner.toLowerCase().includes(playerFilter);
+            const costTag = mon.cost > 0 ? `${mon.cost} pts` : 'Cost unlisted';
+            const rarityTag = `${mon.totalBroughtSoFar} season game${mon.totalBroughtSoFar === 1 ? '' : 's'} brought`;
+
+            const summaryLine = isNiche
+                ? `Drafted at <strong>${costTag}</strong> and brought in just <strong>${mon.totalBroughtSoFar} game${mon.totalBroughtSoFar === 1 ? '' : 's'}</strong> this season, ${mon.species} erupted in Week ${mon.week || ''} for <strong>${mon.totalKos} KO${mon.totalKos === 1 ? '' : 's'}</strong> and <strong>${mon.totalDamage}% damage</strong> across ${mon.gamesThisWeek} game${mon.gamesThisWeek === 1 ? '' : 's'} (${mon.survivedCount} survival${mon.survivedCount === 1 ? '' : 's'}).`
+                : `Led all Conference ${mon.conf} Pokémon this week with <strong>${mon.totalKos} KO${mon.totalKos === 1 ? '' : 's'}</strong> (${mon.directKos} direct, ${mon.indirectKos} indirect) and <strong>${mon.totalDamage}% total damage</strong> across ${mon.gamesThisWeek} game${mon.gamesThisWeek === 1 ? '' : 's'} (${mon.gamesWon}-${mon.gamesThisWeek - mon.gamesWon} record, ${mon.survivedCount} survival${mon.survivedCount === 1 ? '' : 's'}).`;
+
+            const intelHtml = buildMonIntelSummaryLine(mon.intel);
+
+            return `
+                <div class="nl-spotlight-item ${isHighlighted ? 'highlight-player' : ''}">
+                    ${spriteHtml}
+                    <div class="nl-spotlight-content">
+                        <div class="nl-spotlight-badge-row">
+                            <span class="${badgeClass}">${badgeText}</span>
+                            <span class="nl-badge-meta">${costTag} &middot; ${rarityTag}</span>
+                        </div>
+                        <div class="nl-spotlight-title">${mon.owner}'s ${mon.species}</div>
+                        <div class="nl-spotlight-desc">${summaryLine}</div>
+                        ${intelHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderNewsletter() {
+            const container = document.getElementById('newsletterContainer');
+            if (!container) return;
+
+            const season = document.getElementById('seasonSelect')?.value || '';
+            const weekFilter = document.getElementById('weekSelect')?.value || 'all';
+            const playerFilter = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+
+            const matchGroups = {};
+            rawMatches.forEach(m => {
+                if (!matchGroups[m.match_id]) {
+                    matchGroups[m.match_id] = { info: m, games: [] };
+                }
+                if (m.game_number) {
+                    matchGroups[m.match_id].games.push(m);
+                }
+            });
+
+            const allMatchList = Object.values(matchGroups).filter(mg => mg.info && mg.info.player_1 && mg.info.player_2);
+            if (allMatchList.length === 0) {
+                container.innerHTML = '<div class="status-msg">No match data available to publish a newsletter yet.</div>';
+                return;
+            }
+
+            const statsByGameId = {};
+            rawStats.forEach(st => {
+                const gid = String(st.game_id || '');
+                if (!statsByGameId[gid]) statsByGameId[gid] = [];
+                statsByGameId[gid].push(st);
+            });
+
+            const weeksDesc = [...new Set(allMatchList.map(mg => Number(mg.info.week)))].sort((a, b) => b - a);
+            const targetWeeks = weekFilter === 'all'
+                ? weeksDesc
+                : weeksDesc.filter(w => String(w) === String(weekFilter));
+
+            const toolbarHtml = `
+                <div class="nl-toolbar">
+                    <div>
+                        <strong style="font-size:13.5px; color:#202124;">Season ${season} Weekly Dispatch</strong>
+                        <span style="font-size:12px; color:#5f6368; margin-left:8px;">
+                            ${weekFilter === 'all' ? `Showing all ${targetWeeks.length} issues (most recent at top)` : `Viewing Week ${weekFilter} Issue`}
+                        </span>
+                    </div>
+                    <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('all')">Copy Visible Newsletter</button>
+                </div>
+            `;
+
+            if (targetWeeks.length === 0) {
+                container.innerHTML = toolbarHtml + '<div class="status-msg">No newsletter issues match the selected week filter.</div>';
+                return;
+            }
+
+            const issuesHtml = targetWeeks.map(wk => {
+                const currentRankings = computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk);
+                const prevRankings = wk > 1 ? computeCumulativeConferenceRankings(allMatchList, statsByGameId, wk - 1) : null;
+                const spotlightsByConf = computeWeeklyPokemonSpotlights(allMatchList, statsByGameId, wk);
+
+                const weekMatches = allMatchList.filter(mg => Number(mg.info.week) === wk);
+                const confNames = Object.keys(currentRankings).sort((a, b) => a.localeCompare(b));
+
+                let completedCount = 0;
+                let sweepsCount = 0;
+                let threeGameCount = 0;
+                weekMatches.forEach(mg => {
+                    const p1 = getDisplayName(mg.info.player_1);
+                    const p2 = getDisplayName(mg.info.player_2);
+                    let w1 = 0, w2 = 0;
+                    mg.games.forEach(g => {
+                        const wd = getDisplayName(g.winner);
+                        if (wd.toLowerCase() === p1.toLowerCase()) w1++;
+                        else if (wd.toLowerCase() === p2.toLowerCase()) w2++;
+                    });
+                    if (w1 > 0 || w2 > 0) {
+                        completedCount++;
+                        if (w1 === 0 || w2 === 0) sweepsCount++;
+                        else threeGameCount++;
+                    }
+                });
+
+                const leaderNotes = confNames.map(conf => {
+                    const topPlayer = currentRankings[conf] && currentRankings[conf][0];
+                    if (!topPlayer) return '';
+                    return `<strong>${topPlayer.name}</strong> (${topPlayer.setWins}-${topPlayer.setLosses} sets, ${topPlayer.gameWins}-${topPlayer.gameLosses} games) holds the #1 spot in Conference ${conf}`;
+                }).filter(Boolean).join(', while ');
+
+                const enteringMap = getEnteringStandingMap(allMatchList, statsByGameId, wk);
+                const weekUpsets = [];
+                weekMatches.forEach(mg => {
+                    const wu = buildMatchHighlightWriteup(mg, wk, statsByGameId, enteringMap);
+                    if (wu.upsetNote) weekUpsets.push(wu.upsetNote);
+                });
+
+                const upsetSummaryHtml = weekUpsets.length > 0
+                    ? `<p><strong>Notable Upsets &amp; Streak Breakers:</strong> ${weekUpsets.join(' ')}</p>`
+                    : '';
+
+                const editorialHtml = completedCount > 0
+                    ? `
+                        <p>Welcome to the <strong>Week ${wk}</strong> edition of the Season ${season} League Newsletter. Across ${completedCount} completed conference series this week, we saw ${sweepsCount} clean sweep${sweepsCount === 1 ? '' : 's'} and ${threeGameCount} three-game battle${threeGameCount === 1 ? '' : 's'}.</p>
+                        <p>In the updated conference power rankings, ${leaderNotes}.</p>
+                        ${upsetSummaryHtml}
+                    `
+                    : `<p>Welcome to the <strong>Week ${wk}</strong> preview issue. Matches for Week ${wk} are currently underway, with standings reflecting results through Week ${Math.max(1, wk - 1)}.</p>`;
+
+                const spotlightCardsHtml = confNames.map(conf => {
+                    const spData = spotlightsByConf[conf] || { mvp: null, niche: null };
+                    if (spData.mvp) spData.mvp.week = wk;
+                    if (spData.niche) spData.niche.week = wk;
+
+                    const innerBody = (spData.mvp || spData.niche)
+                        ? `
+                            <div class="nl-spotlight-pair">
+                                ${renderSpotlightItemHtml(spData.mvp, 'nl-badge-mvp', 'Conference Standout MVP', false, playerFilter)}
+                                ${renderSpotlightItemHtml(spData.niche, 'nl-badge-niche', 'High-Value Niche Pick', true, playerFilter)}
+                            </div>
+                        `
+                        : `<div style="padding:14px; font-size:13px; color:#5f6368;">No battle stats recorded yet for Conference ${conf} in Week ${wk}.</div>`;
+
+                    return `
+                        <div class="nl-spotlight-conf-card">
+                            <div class="nl-pr-header ${getConfBannerClass(conf)}">
+                                <span>Conference ${conf} Pokémon Spotlights</span>
+                                <span>Week ${wk}</span>
+                            </div>
+                            ${innerBody}
+                        </div>
+                    `;
+                }).join('');
+
+                const prCardsHtml = confNames.map(conf => {
+                    const list = currentRankings[conf] || [];
+                    const prevList = prevRankings && prevRankings[conf] ? prevRankings[conf] : [];
+                    const prevRankMap = {};
+                    prevList.forEach(item => { prevRankMap[item.name] = item.rank; });
+
+                    const rowsHtml = list.map(p => {
+                        const prevRank = prevRankMap[p.name];
+                        let deltaHtml = '<span class="nl-pr-delta delta-flat">&mdash;</span>';
+                        if (prevRank !== undefined) {
+                            const diff = prevRank - p.rank;
+                            if (diff > 0) deltaHtml = `<span class="nl-pr-delta delta-up">&#9650; ${diff}</span>`;
+                            else if (diff < 0) deltaHtml = `<span class="nl-pr-delta delta-down">&#9660; ${Math.abs(diff)}</span>`;
+                            else deltaHtml = `<span class="nl-pr-delta delta-flat">=</span>`;
+                        }
+
+                        const rankColorCls = p.rank === 1 ? 'nl-pr-rank-1' : p.rank === 2 ? 'nl-pr-rank-2' : p.rank === 3 ? 'nl-pr-rank-3' : '';
+                        const isHighlighted = playerFilter && p.name.toLowerCase().includes(playerFilter);
+                        const gameDiffStr = p.gameDiff > 0 ? `+${p.gameDiff}` : `${p.gameDiff}`;
+                        const koDiffStr = p.koDiff > 0 ? `+${p.koDiff}` : `${p.koDiff}`;
+
+                        const blurb = `${p.weekResult}. Sitting at ${p.setWins}-${p.setLosses} in sets (${p.gameWins}-${p.gameLosses} in games, ${gameDiffStr} game diff) with a ${koDiffStr} KO differential against Conference ${conf} rivals.`;
+
+                        return `
+                            <div class="nl-pr-row ${isHighlighted ? 'highlight-player' : ''}">
+                                <div class="nl-pr-rank-box">
+                                    <div class="nl-pr-rank-num ${rankColorCls}">#${p.rank}</div>
+                                    ${deltaHtml}
+                                </div>
+                                <div class="nl-pr-main">
+                                    <div class="nl-pr-top-line">
+                                        <span class="nl-pr-name">${p.name}</span>
+                                        <span class="nl-pr-record">${p.setWins}-${p.setLosses} Sets (${p.gameWins}-${p.gameLosses} Games)</span>
+                                    </div>
+                                    <div class="nl-pr-blurb">${blurb}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="nl-pr-card">
+                            <div class="nl-pr-header ${getConfBannerClass(conf)}">
+                                <span>Conference ${conf} Power Rankings</span>
+                                <span>Through Week ${wk}</span>
+                            </div>
+                            <div class="nl-pr-list">${rowsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                const confMatchesMap = {};
+                confNames.forEach(c => { confMatchesMap[c] = []; });
+                weekMatches.forEach(mg => {
+                    const conf = mg.info.conference ? String(mg.info.conference).trim() : 'Main';
+                    if (!confMatchesMap[conf]) confMatchesMap[conf] = [];
+                    confMatchesMap[conf].push(mg);
+                });
+
+                const highlightsHtml = Object.keys(confMatchesMap).sort((a, b) => a.localeCompare(b)).map(conf => {
+                    const matchesInConf = confMatchesMap[conf];
+                    if (matchesInConf.length === 0) return '';
+
+                    const storyCards = matchesInConf.map(mg => {
+                        const writeup = buildMatchHighlightWriteup(mg, wk, statsByGameId, enteringMap);
+                        const hasReplayUrl = mg.games.some(g => g.replay_url && String(g.replay_url).trim() !== '');
+                        return `
+                            <div class="nl-story-card">
+                                <h4 class="nl-story-headline">${writeup.headline}</h4>
+                                <p class="nl-story-text">${writeup.text}</p>
+                                ${hasReplayUrl ? `
+                                    <div class="nl-story-actions">
+                                        <button type="button" class="pstats-btn-sm" onclick="toggleReplayRecap('${mg.info.match_id}')">Toggle Game-by-Game Replay Notes</button>
+                                    </div>
+                                    <div id="pbp-box-${mg.info.match_id}" class="nl-pbp-box" style="display:none;"></div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="nl-conf-recap-block">
+                            <div class="nl-conf-subheader ${getConfBannerClass(conf)}">
+                                <span>Conference ${conf} &mdash; Week ${wk} Matchup Highlights</span>
+                                <span>${matchesInConf.length} Series</span>
+                            </div>
+                            ${storyCards}
+                        </div>
+                    `;
+                }).join('');
+
+                const isNewestOverall = (wk === weeksDesc[0]);
+
+                return `
+                    <article class="nl-issue-card" id="nl-issue-${wk}">
+                        <div class="nl-masthead">
+                            <div>
+                                <div class="nl-kicker">${isNewestOverall ? 'Latest Edition &middot; ' : ''}Season ${season} Weekly Dispatch</div>
+                                <h2 class="nl-title">Week ${wk} Newsletter &amp; Conference Power Rankings</h2>
+                                <p class="nl-subtitle">Intra-conference standings, Pokémon spotlights, and plain-English recaps from every Week ${wk} series</p>
+                            </div>
+                            <button type="button" class="pstats-btn-sm" onclick="copyNewsletterText('${wk}')">Copy Week ${wk} Issue</button>
+                        </div>
+
+                        <div class="nl-body">
+                            <div class="nl-editorial">${editorialHtml}</div>
+
+                            <section>
+                                <h3 class="nl-section-heading">
+                                    <span>Week ${wk} Pokémon Spotlights</span>
+                                    <span class="nl-section-sub">Top overall performer &amp; best low-point, low-usage breakout per conference</span>
+                                </h3>
+                                <div class="nl-spotlights-grid">${spotlightCardsHtml}</div>
+                            </section>
+
+                            <section>
+                                <h3 class="nl-section-heading">
+                                    <span>Conference Power Rankings</span>
+                                    <span class="nl-section-sub">Ranked within each conference by set record, game differential, and KO margin</span>
+                                </h3>
+                                <div class="nl-pr-grid">${prCardsHtml}</div>
+                            </section>
+
+                            <section>
+                                <h3 class="nl-section-heading">
+                                    <span>Week ${wk} Game &amp; Set Highlights</span>
+                                    <span class="nl-section-sub">Series recaps and standout performances</span>
+                                </h3>
+                                ${highlightsHtml}
+                            </section>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            container.innerHTML = toolbarHtml + issuesHtml;
+
+            const visibleMatches = allMatchList.filter(mg => targetWeeks.includes(Number(mg.info.week)));
+            prefetchReplayIntelForMatches(visibleMatches);
+        }
+    </script>
+</body>
+</html>
