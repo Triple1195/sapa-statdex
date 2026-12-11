@@ -31,6 +31,81 @@ const db = createClient({
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const REPLAY_HOSTS = [
+  { name: "Showdown", baseUrl: "https://replay.pokemonshowdown.com" },
+  { name: "PokePorch", baseUrl: "https://replay.pokeporch.net" }
+];
+
+async function searchReplaysAcrossHosts(sdPlayer1, sdPlayer2, format, seasonStartTime, playoffEndTime) {
+  for (const host of REPLAY_HOSTS) {
+    let searchUrl = `${host.baseUrl}/search.json?user=${encodeURIComponent(sdPlayer1)}&user2=${encodeURIComponent(sdPlayer2)}`;
+    if (format) {
+      searchUrl += `&format=${encodeURIComponent(format)}`;
+    }
+
+    try {
+      const response = await fetch(searchUrl);
+      if (!response.ok) {
+        continue;
+      }
+      const json = await response.json();
+      await sleep(150);
+
+      if (Array.isArray(json) && json.length > 0) {
+        const validBattles = json
+          .filter((battle) => {
+            const t = Number(battle.uploadtime);
+            return battle && battle.id && t >= seasonStartTime && t < playoffEndTime;
+          })
+          .map((battle) => ({
+            ...battle,
+            _hostBaseUrl: host.baseUrl,
+            _hostName: host.name
+          }));
+
+        // Stop here if this host has valid replays within the season window;
+        // only fall back to the secondary host if nothing is found.
+        if (validBattles.length > 0) {
+          return validBattles;
+        }
+      }
+    } catch (err) {
+      console.warn(`    [${host.name} search skipped] ${err.message}`);
+    }
+  }
+
+  return [];
+}
+
+async function fetchReplayJsonForBattle(battle) {
+  const battleId = typeof battle === "string" ? battle : battle.id;
+  const preferredBase = typeof battle === "object" && battle._hostBaseUrl ? battle._hostBaseUrl : null;
+
+  const orderedBases = [
+    ...(preferredBase ? [preferredBase] : []),
+    ...REPLAY_HOSTS.map((h) => h.baseUrl)
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  let lastErr = null;
+  for (const baseUrl of orderedBases) {
+    const replayUrl = `${baseUrl}/${battleId}`;
+    try {
+      const logRes = await fetch(`${replayUrl}.json`);
+      if (!logRes.ok) {
+        lastErr = new Error(`HTTP ${logRes.status} from ${baseUrl}`);
+        continue;
+      }
+      const logData = await logRes.json();
+      await sleep(100);
+      return { replayUrl, logData };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  throw lastErr || new Error(`Unable to fetch replay JSON for ${battleId}`);
+}
+
 function loadAliases() {
   const aliases = {};
   try {
@@ -82,23 +157,23 @@ async function runIngest() {
     console.log("No matching seasons found in database.");
     return;
   }
-  
+
   for (const activeSeason of seasonsRes.rows) {
     const seasonNum = activeSeason.season;
     const format = activeSeason.format || "";
-    
+
     // Append T00:00:00 to prevent UTC timezone drift issues
     const startDateStr = activeSeason.week_one_start_date;
     const startDate = new Date(startDateStr + "T00:00:00");
     const seasonStartTime = Math.floor(startDate.getTime() / 1000);
-    
+
     const playoffDateStr = activeSeason.playoffs_start_date;
-    let playoffEndTime = Infinity; 
+    let playoffEndTime = Infinity;
     if (playoffDateStr) {
       const playoffDate = new Date(playoffDateStr + "T00:00:00");
       playoffEndTime = Math.floor(playoffDate.getTime() / 1000);
     }
-    
+
     const maxWeekRes = await db.execute({
       sql: "SELECT MAX(week) as max_week FROM matches WHERE season = ?",
       args: [seasonNum]
@@ -108,7 +183,7 @@ async function runIngest() {
     const now = new Date();
     const diffDays = Math.floor((now - startDate) / (1000 * 60 * 60 * 24));
     const calculatedWeek = Math.max(1, Math.floor(diffDays / 7) + 1);
-    
+
     const targetWeeks = Math.max(seasonMaxWeek, calculatedWeek);
 
     console.log(`\n=== Processing Season ${seasonNum} | Format: ${format || 'None'} | Scanning Weeks 1 to ${targetWeeks} ===`);
@@ -128,29 +203,23 @@ async function runIngest() {
 
       for (const match of matchesRes.rows) {
         const { match_id, player_1, player_2 } = match;
-        
+
         const sdPlayer1 = resolveShowdownName(player_1);
         const sdPlayer2 = resolveShowdownName(player_2);
 
-        let searchUrl = `https://replay.pokemonshowdown.com/search.json?user=${encodeURIComponent(sdPlayer1)}&user2=${encodeURIComponent(sdPlayer2)}`;
-        if (format) {
-          searchUrl += `&format=${encodeURIComponent(format)}`;
-        }
-        
         try {
-          const response = await fetch(searchUrl);
-          const json = await response.json();
-          await sleep(150);
+          const filteredJson = await searchReplaysAcrossHosts(
+            sdPlayer1,
+            sdPlayer2,
+            format,
+            seasonStartTime,
+            playoffEndTime
+          );
 
-          if (!json || json.length === 0) {
+          if (!filteredJson || filteredJson.length === 0) {
             continue;
           }
 
-          // Filter replays to only include matches within the regular season window
-          const filteredJson = json.filter(battle => {
-            const t = Number(battle.uploadtime);
-            return t >= seasonStartTime && t < playoffEndTime;
-          });
           filteredJson.sort((a, b) => Number(a.uploadtime) - Number(b.uploadtime));
 
           // Ensure game set grouping: cap to 3 games and ensure they happen within a 4-hour window of game 1
@@ -169,15 +238,13 @@ async function runIngest() {
           }
 
           for (let i = 0; i < setGames.length; i++) {
-            const battleId = setGames[i].id;
+            const battleObj = setGames[i];
+            const battleId = battleObj.id;
             const gameNumber = i + 1;
             const gameId = `${match_id}_g${gameNumber}`;
-            const replayUrl = `https://replay.pokemonshowdown.com/${battleId}`;
 
             console.log(`    [Game ${gameNumber}] Ingesting & analyzing ${battleId}...`);
-            const logRes = await fetch(`${replayUrl}.json`);
-            const logData = await logRes.json();
-            await sleep(100);
+            const { replayUrl, logData } = await fetchReplayJsonForBattle(battleObj);
 
             const logText = logData.log || "";
             const players = logData.players || [sdPlayer1, sdPlayer2];
